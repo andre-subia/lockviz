@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useSelection } from "../state/selection.js";
 import { LayeredGraph } from "../viz/LayeredGraph.js";
 import { RadialGraph } from "../viz/RadialGraph.js";
+import { useRadialView } from "../viz/radial-view.js";
 import { DetailTable } from "./DetailTable.js";
 import { ImpactView } from "./ImpactView.js";
 import { NativeSource } from "./NativeSource.js";
@@ -31,6 +32,9 @@ export function Explorer({
 }) {
   const selection = useSelection(source);
   const [tab, setTab] = useState<Tab>(initialQuestion ?? "graph");
+  // Held here, above the tab switch, so opening a branch and then going to look
+  // at a table does not throw the expanded tree away.
+  const radialView = useRadialView(selection.graph);
 
   const selectedNode =
     selection.selectedId === null
@@ -90,7 +94,9 @@ export function Explorer({
         )}
         <div className="explorer__panel" id={`panel-${tab}`} role="tabpanel">
           {tab === "graph" && <LayeredGraph selection={selection} />}
-          {tab === "radial" && <RadialGraph selection={selection} />}
+          {tab === "radial" && (
+            <RadialGraph selection={selection} view={radialView} />
+          )}
           {tab === "why" && <WhyInstalled selection={selection} />}
           {tab === "impact" && <ImpactView selection={selection} />}
           {tab === "source" && selectedNode !== undefined && (

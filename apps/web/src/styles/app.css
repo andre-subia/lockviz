@@ -1564,15 +1564,10 @@
   overflow: hidden;
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-lg);
-  background:
-    radial-gradient(
-      circle at 50% 50%,
-      color-mix(in srgb, var(--selected) 7%, transparent),
-      transparent 62%
-    ),
-    var(--surface);
-  backdrop-filter: blur(var(--glass-blur)) saturate(140%);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+  /* Solid, and no tint. A glow behind the centre reads as data — brightest
+     where the root is — when it means nothing at all. The rings already encode
+     distance from the centre; the background should stay out of it. */
+  background: var(--surface-solid);
   box-shadow: var(--glass-shadow);
 }
 
@@ -1633,9 +1628,14 @@
    decoration. */
 .radial__node,
 .radial__group {
-  cursor: pointer;
+  cursor: grab;
   transform-box: fill-box;
   animation: radial-appear 320ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.radial__node:active,
+.radial__group:active {
+  cursor: grabbing;
 }
 
 @keyframes radial-appear {
@@ -1753,6 +1753,13 @@
 .radial__group:focus-visible .radial__group-bubble {
   stroke: var(--selected-ring);
   stroke-width: 3;
+}
+
+/* The project root is not a folded branch and cannot be opened, so it should
+   not offer the affordance of one. */
+.radial__group[data-root="true"] .radial__group-bubble {
+  fill: var(--surface-elevated);
+  stroke: var(--text-muted);
 }
 
 .radial__group-count {

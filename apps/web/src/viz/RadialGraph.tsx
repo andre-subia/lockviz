@@ -1,6 +1,6 @@
 // biome-ignore-all lint/a11y/noNoninteractiveElementToInteractiveRole: an SVG container holding a collapsible hierarchy is exactly what role="tree" describes, and no HTML element can hold SVG children. The accessibility tests run axe over this component.
 
-import { hierarchy, tree } from "d3-hierarchy";
+import { type HierarchyPointNode, hierarchy, tree } from "d3-hierarchy";
 import { select as d3Select } from "d3-selection";
 import { linkRadial } from "d3-shape";
 import { type ZoomTransform, zoom, zoomIdentity } from "d3-zoom";
@@ -8,11 +8,20 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Selection } from "../state/selection.js";
 import { type FocusRole, nodeShape } from "./encoding.js";
 import { buildExpansionTree, type TreeNodeData } from "./expansion-tree.js";
+import type { RadialView } from "./radial-view.js";
 
 /** Radians of arc the whole tree occupies. A full turn. */
 const SWEEP = 2 * Math.PI;
 /** Pixels between depth rings. */
 const RING = 150;
+/**
+ * Pointer travel, in pixels, before a press counts as a drag.
+ *
+ * Without it every click would move the node a pixel or two, and a click on a
+ * node means "open this branch" — a threshold is what keeps the two gestures
+ * from destroying each other.
+ */
+const DRAG_THRESHOLD = 4;
 
 interface Placed {
   data: TreeNodeData;
@@ -41,22 +50,30 @@ interface Placed {
  * what makes the change legible instead of a jump cut. It respects
  * `prefers-reduced-motion`.
  */
-export function RadialGraph({ selection }: { selection: Selection }) {
+export function RadialGraph({
+  selection,
+  view,
+}: {
+  selection: Selection;
+  view: RadialView;
+}) {
   const { graph, selectedId, select, roleOf } = selection;
+  const {
+    expanded,
+    setExpanded,
+    displaced,
+    setDisplaced,
+    transform,
+    setTransform,
+    fittedFor,
+    setFittedFor,
+  } = view;
 
   const svgRef = useRef<SVGSVGElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
 
-  const [transform, setTransform] = useState<ZoomTransform>(() => zoomIdentity);
   const [stageSize, setStageSize] = useState({ width: 0, height: 0 });
-  const [expanded, setExpanded] = useState<ReadonlySet<string>>(
-    () => new Set(graph.roots),
-  );
   const [hovered, setHovered] = useState<Placed | null>(null);
-
-  useEffect(() => {
-    setExpanded(new Set(graph.roots));
-  }, [graph]);
 
   useEffect(() => {
     const element = stageRef.current;
@@ -78,7 +95,10 @@ export function RadialGraph({ selection }: { selection: Selection }) {
     [graph, expanded],
   );
 
-  const { placed, links, maxRadius } = useMemo(() => {
+  // ---- layout ----------------------------------------------------------
+
+  /** The tree layout itself, which only changes when a branch opens or folds. */
+  const laid = useMemo(() => {
     const hierarchyRoot = hierarchy<TreeNodeData>(
       root,
       (node) => node.children,
@@ -88,59 +108,121 @@ export function RadialGraph({ selection }: { selection: Selection }) {
       // Siblings sit closer than cousins, which is what stops a wide branch
       // from crushing its neighbours into an unreadable wedge.
       .separation((a, b) => (a.parent === b.parent ? 1 : 2) / (a.depth || 1));
+    return layout(hierarchyRoot);
+  }, [root]);
 
-    const laid = layout(hierarchyRoot);
+  /**
+   * Every key below a given key, itself included.
+   *
+   * This is what makes dragging mean something: pulling a package brings what it
+   * depends on with it, because those nodes are only on screen *because of* it.
+   * A leaf has nothing below it and so travels alone.
+   */
+  const subtree = useMemo(() => {
+    const map = new Map<string, string[]>();
+    for (const node of laid.descendants()) {
+      map.set(
+        node.data.key,
+        node.descendants().map((child) => child.data.key),
+      );
+    }
+    return map;
+  }, [laid]);
 
-    const toPlaced = (
-      node: typeof laid.descendants extends () => (infer T)[] ? T : never,
-    ): Placed => {
-      const radius = node.depth * RING;
+  /**
+   * Layout positions with any dragging applied, back in polar form.
+   *
+   * Converting the displaced point back to an angle and a radius is what lets a
+   * dragged node keep the view's visual language: `linkRadial` still draws the
+   * same curve into it, so the picture stays a radial tree rather than turning
+   * into straight lines the moment anything is moved.
+   */
+  const placed = useMemo<Placed[]>(() => {
+    const toPlaced = (node: HierarchyPointNode<TreeNodeData>): Placed => {
+      const layoutRadius = node.depth * RING;
       // d3 measures from twelve o'clock; subtract a quarter turn so the same
       // angle maps onto standard screen coordinates.
       const theta = node.x - Math.PI / 2;
+      const shift = displaced.get(node.data.key);
+      const x = Math.cos(theta) * layoutRadius + (shift?.dx ?? 0);
+      const y = Math.sin(theta) * layoutRadius + (shift?.dy ?? 0);
+      // Normalized to [0, 2π) so label flipping behaves the same either side of
+      // twelve o'clock, where `atan2` changes sign.
+      const measured = Math.atan2(y, x) + Math.PI / 2;
       return {
         data: node.data,
-        angle: node.x,
-        radius,
-        x: Math.cos(theta) * radius,
-        y: Math.sin(theta) * radius,
+        angle: measured < 0 ? measured + SWEEP : measured,
+        radius: Math.hypot(x, y),
+        x,
+        y,
         depth: node.depth,
       };
     };
+    return laid.descendants().map(toPlaced);
+  }, [laid, displaced]);
 
-    return {
-      placed: laid.descendants().map(toPlaced),
-      links: laid.links(),
-      maxRadius: Math.max(...laid.descendants().map((n) => n.depth)) * RING,
-    };
-  }, [root]);
+  const polar = useMemo(() => {
+    const map = new Map<string, { angle: number; radius: number }>();
+    for (const node of placed) {
+      map.set(node.data.key, { angle: node.angle, radius: node.radius });
+    }
+    return map;
+  }, [placed]);
+
+  const maxRadius = useMemo(
+    () => Math.max(0, ...placed.map((node) => node.radius)),
+    [placed],
+  );
+
+  const ringRadii = useMemo(() => {
+    const depth = Math.max(0, ...placed.map((node) => node.depth));
+    return Array.from({ length: depth + 1 }, (_, step) => step * RING);
+  }, [placed]);
 
   // ---- zoom ------------------------------------------------------------
 
-  const behaviourRef = useRef<ReturnType<
-    typeof zoom<SVGSVGElement, unknown>
-  > | null>(null);
+  const applyTransform = useCallback(
+    (next: ZoomTransform) => {
+      const svg = svgRef.current;
+      if (svg) {
+        (svg as SVGSVGElement & { __zoom?: ZoomTransform }).__zoom = next;
+      }
+      setTransform(next);
+    },
+    [setTransform],
+  );
 
-  const applyTransform = useCallback((next: ZoomTransform) => {
-    const svg = svgRef.current;
-    if (svg) {
-      (svg as SVGSVGElement & { __zoom?: ZoomTransform }).__zoom = next;
-    }
-    setTransform(next);
-  }, []);
+  const transformRef = useRef(transform);
+  transformRef.current = transform;
 
   useEffect(() => {
     const svg = svgRef.current;
     if (!svg) return;
+
+    // The view survives a trip to another tab, so on remount d3 has to be told
+    // where the viewport already is. Otherwise its internal transform is
+    // identity and the first pan snaps the graph back to the centre.
+    (svg as SVGSVGElement & { __zoom?: ZoomTransform }).__zoom =
+      transformRef.current;
+
     const behaviour = zoom<SVGSVGElement, unknown>()
       .scaleExtent([0.08, 3])
+      // Empty canvas pans the view; a press that lands on a node belongs to
+      // that node. Without this the two gestures fight and everything moves at
+      // once. React's own `stopPropagation` cannot do it — d3 listens on the
+      // svg, which the event reaches before React's root handler runs.
+      .filter((event: Event & { button?: number; ctrlKey?: boolean }) => {
+        const target = event.target as Element | null;
+        if (target?.closest?.(".radial__node, .radial__group")) return false;
+        if (event.button) return false;
+        return event.type === "wheel" || !event.ctrlKey;
+      })
       .on("zoom", (event) => setTransform(event.transform));
-    behaviourRef.current = behaviour;
     d3Select(svg).call(behaviour);
     return () => {
       d3Select(svg).on(".zoom", null);
     };
-  }, []);
+  }, [setTransform]);
 
   /** Centres the ring and scales it so the outermost nodes are on screen. */
   const fitToView = useCallback(() => {
@@ -168,24 +250,107 @@ export function RadialGraph({ selection }: { selection: Selection }) {
   const fitRef = useRef(fitToView);
   fitRef.current = fitToView;
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: graph and stageSize are deliberate triggers, not values read in the body; they are the two events that should re-fit the view.
+  // Fit once per lockfile. Re-fitting on every mount would undo the reader's
+  // panning each time they came back from another tab.
   useEffect(() => {
+    if (fittedFor === graph) return;
+    if (stageSize.width === 0 || stageSize.height === 0) return;
     fitRef.current();
-  }, [graph, stageSize]);
+    setFittedFor(graph);
+  }, [graph, stageSize, fittedFor, setFittedFor]);
 
-  const toggle = useCallback((id: string) => {
-    setExpanded((current) => {
-      const next = new Set(current);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
+  // ---- dragging --------------------------------------------------------
+
+  const scaleRef = useRef(transform.k);
+  scaleRef.current = transform.k;
+
+  const dragRef = useRef<{
+    keys: readonly string[];
+    x: number;
+    y: number;
+    moved: boolean;
+  } | null>(null);
+  /** Set when a press turned out to be a drag, so it does not also open a branch. */
+  const draggedRef = useRef(false);
+
+  const onNodePointerDown = useCallback(
+    (key: string, event: React.PointerEvent<SVGGElement>) => {
+      if (event.button !== 0) return;
+      event.currentTarget.setPointerCapture(event.pointerId);
+      dragRef.current = {
+        keys: subtree.get(key) ?? [key],
+        x: event.clientX,
+        y: event.clientY,
+        moved: false,
+      };
+      draggedRef.current = false;
+    },
+    [subtree],
+  );
+
+  const onNodePointerMove = useCallback(
+    (event: React.PointerEvent<SVGGElement>) => {
+      const drag = dragRef.current;
+      if (drag === null) return;
+      if (
+        !drag.moved &&
+        Math.hypot(event.clientX - drag.x, event.clientY - drag.y) <
+          DRAG_THRESHOLD
+      ) {
+        return;
+      }
+
+      // Screen pixels are not graph units once the view is zoomed; without
+      // dividing by the scale the node runs away from the pointer.
+      const dx = (event.clientX - drag.x) / scaleRef.current;
+      const dy = (event.clientY - drag.y) / scaleRef.current;
+      drag.moved = true;
+      drag.x = event.clientX;
+      drag.y = event.clientY;
+      draggedRef.current = true;
+
+      setDisplaced((current) => {
+        const next = new Map(current);
+        for (const key of drag.keys) {
+          const previous = next.get(key);
+          next.set(key, {
+            dx: (previous?.dx ?? 0) + dx,
+            dy: (previous?.dy ?? 0) + dy,
+          });
+        }
+        return next;
+      });
+    },
+    [setDisplaced],
+  );
+
+  const onNodePointerUp = useCallback(
+    (event: React.PointerEvent<SVGGElement>) => {
+      if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+        event.currentTarget.releasePointerCapture(event.pointerId);
+      }
+      dragRef.current = null;
+    },
+    [],
+  );
+
+  /** True when the press that just ended was a drag. Clears as it reports. */
+  const consumeDrag = useCallback(() => {
+    const dragged = draggedRef.current;
+    draggedRef.current = false;
+    return dragged;
   }, []);
 
-  const ringRadii = useMemo(
-    () =>
-      Array.from({ length: maxRadius / RING + 1 }, (_, step) => step * RING),
-    [maxRadius],
+  const toggle = useCallback(
+    (id: string) => {
+      setExpanded((current) => {
+        const next = new Set(current);
+        if (next.has(id)) next.delete(id);
+        else next.add(id);
+        return next;
+      });
+    },
+    [setExpanded],
   );
 
   const linkGenerator = useMemo(
@@ -224,31 +389,38 @@ export function RadialGraph({ selection }: { selection: Selection }) {
             />
           ))}
 
-          {links.map((link) => {
+          {laid.links().map((link) => {
             const targetData = link.target.data;
             const role = targetData.instance
               ? roleOf(targetData.instance.id)
               : "neutral";
+            const source = polar.get(link.source.data.key);
+            const target = polar.get(targetData.key);
+            if (!source || !target) return null;
             return (
               <path
                 className="radial__link"
                 d={
                   linkGenerator({
-                    source: { x: link.source.x, y: link.source.depth * RING },
-                    target: { x: link.target.x, y: link.target.depth * RING },
+                    source: { x: source.angle, y: source.radius },
+                    target: { x: target.angle, y: target.radius },
                   }) ?? undefined
                 }
                 data-role={role}
-                key={`${link.source.data.key}->${link.target.data.key}`}
+                key={`${link.source.data.key}->${targetData.key}`}
               />
             );
           })}
 
           {placed.map((node) => (
             <RadialNode
+              consumeDrag={consumeDrag}
               key={node.data.key}
               node={node}
               onHover={setHovered}
+              onPointerDown={onNodePointerDown}
+              onPointerMove={onNodePointerMove}
+              onPointerUp={onNodePointerUp}
               onSelect={select}
               onToggle={toggle}
               role={
@@ -273,8 +445,11 @@ export function RadialGraph({ selection }: { selection: Selection }) {
         </button>
         <button
           className="icon-button"
-          onClick={() => setExpanded(new Set(graph.roots))}
-          title="Fold everything back to the roots"
+          onClick={() => {
+            setExpanded(new Set(graph.roots));
+            setDisplaced(new Map());
+          }}
+          title="Fold everything back to the roots and undo any dragging"
           type="button"
         >
           ⊟
@@ -314,14 +489,25 @@ export function RadialGraph({ selection }: { selection: Selection }) {
   );
 }
 
+interface DragHandlers {
+  consumeDrag: () => boolean;
+  onPointerDown: (key: string, event: React.PointerEvent<SVGGElement>) => void;
+  onPointerMove: (event: React.PointerEvent<SVGGElement>) => void;
+  onPointerUp: (event: React.PointerEvent<SVGGElement>) => void;
+}
+
 function RadialNode({
+  consumeDrag,
   node,
   onHover,
+  onPointerDown,
+  onPointerMove,
+  onPointerUp,
   onSelect,
   onToggle,
   role,
   selected,
-}: {
+}: DragHandlers & {
   node: Placed;
   onHover: (node: Placed | null) => void;
   onSelect: (id: string) => void;
@@ -331,23 +517,46 @@ function RadialNode({
 }) {
   const { data } = node;
 
+  const drag = {
+    onPointerDown: (event: React.PointerEvent<SVGGElement>) =>
+      onPointerDown(data.key, event),
+    onPointerMove,
+    onPointerUp,
+    onPointerCancel: onPointerUp,
+  };
+
   if (data.kind === "group") {
+    // A monorepo with several entry points gets a synthetic root holding them
+    // all. It stands for the project, not for a folded branch: there is nothing
+    // above it to open, so promising that it can be opened is a dead control
+    // with a false label in the middle of the view.
+    const parentId = data.parentId;
+
     return (
       <g
-        aria-expanded={false}
-        aria-label={`${data.collapsedCount} packages folded. Activate to open.`}
+        aria-expanded={parentId === undefined ? true : false}
+        aria-label={
+          parentId === undefined
+            ? `This project: ${data.collapsedCount} packages in total.`
+            : `${data.collapsedCount} packages folded. Activate to open.`
+        }
         aria-level={node.depth + 1}
         className="radial__group"
-        onClick={() => data.parentId && onToggle(data.parentId)}
+        data-root={parentId === undefined}
+        onClick={() => {
+          if (consumeDrag()) return;
+          if (parentId) onToggle(parentId);
+        }}
         onKeyDown={(event) => {
-          if ((event.key === "Enter" || event.key === " ") && data.parentId) {
+          if ((event.key === "Enter" || event.key === " ") && parentId) {
             event.preventDefault();
-            onToggle(data.parentId);
+            onToggle(parentId);
           }
         }}
         role="treeitem"
         tabIndex={0}
         transform={`translate(${node.x}, ${node.y})`}
+        {...drag}
       >
         <circle className="radial__group-bubble" r={15} />
         <text className="radial__group-count" y={4}>
@@ -385,6 +594,10 @@ function RadialNode({
       data-shape={shape}
       data-selected={selected}
       onClick={() => {
+        // A drag that ends on the node it started on still fires a click.
+        // Treating that as "open this branch" would make it impossible to move
+        // a node without also restructuring the tree under the pointer.
+        if (consumeDrag()) return;
         onSelect(instance.id);
         if (data.hasHiddenChildren || data.expanded) onToggle(instance.id);
       }}
@@ -403,6 +616,7 @@ function RadialNode({
       role="treeitem"
       tabIndex={0}
       transform={`translate(${node.x}, ${node.y})`}
+      {...drag}
     >
       {selected && <circle className="radial__halo" r={radius + 8} />}
       <circle className="radial__dot" r={radius} />
