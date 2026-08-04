@@ -1008,3 +1008,205 @@
 .intake__samples .report__questions {
   justify-content: center;
 }
+
+/* ---------- dependency lanes ---------- */
+
+.lanes {
+  width: 100%;
+}
+
+.lanes__header {
+  margin-bottom: var(--space-3);
+}
+
+.lanes__axis-note {
+  max-width: 62ch;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.lanes__stage {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.lanes__canvas {
+  display: block;
+  cursor: crosshair;
+}
+
+.lanes__canvas:focus-visible {
+  outline: 2px solid var(--selected-ring);
+  outline-offset: -2px;
+}
+
+.lanes__overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.lanes__tooltip {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-width: 22rem;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--selected);
+  border-radius: var(--radius-sm);
+  background: var(--surface-elevated);
+  font-size: var(--text-xs);
+  pointer-events: none;
+}
+
+.lanes__tooltip-meta {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  word-break: break-all;
+}
+
+.lanes__truncated {
+  margin: var(--space-3) 0 0;
+  color: var(--warning);
+  font-size: var(--text-sm);
+}
+
+.lanes__controls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+
+.lanes__hint {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+/* The legend is always visible: one behind a click is one nobody reads. */
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.legend__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* Shape carries the package kind, so the legend has to show it too. */
+.legend__swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+
+.legend__swatch[data-shape="rounded-rect"] {
+  width: 18px;
+  border-radius: 3px;
+}
+
+.legend__swatch[data-shape="square"] {
+  border-radius: 0;
+}
+
+.legend__swatch[data-shape="diamond"] {
+  border-radius: 0;
+  transform: rotate(45deg);
+}
+
+.legend__swatch[data-shape="question"] {
+  border-radius: 50%;
+  opacity: 0.6;
+}
+
+/* ---------- path graph ---------- */
+
+.path__scroll {
+  overflow-x: auto;
+  padding-bottom: var(--space-2);
+}
+
+.path-graph {
+  height: 78px;
+}
+
+.path-graph__box {
+  fill: var(--surface-elevated);
+  stroke: var(--border);
+  stroke-width: 1;
+}
+
+/* Role drives the border colour of every node in a route, which is what makes
+   the direction of the relationship readable at a glance. */
+.path-graph__node[data-role="selected"] .path-graph__box {
+  stroke: var(--selected);
+  stroke-width: 2;
+  fill: color-mix(in srgb, var(--selected) 18%, var(--surface-elevated));
+}
+
+.path-graph__node[data-role="dependency"] .path-graph__box {
+  stroke: var(--dependency);
+  stroke-width: 2;
+}
+
+.path-graph__node[data-role="dependent"] .path-graph__box {
+  stroke: var(--dependent);
+  stroke-width: 2;
+}
+
+.path-graph__node {
+  cursor: pointer;
+}
+
+.path-graph__node:hover .path-graph__box {
+  fill: var(--surface-hover);
+}
+
+.path-graph__node:focus-visible {
+  outline: none;
+}
+
+.path-graph__node:focus-visible .path-graph__box {
+  stroke: var(--selected-ring);
+  stroke-width: 3;
+}
+
+.path-graph__name {
+  fill: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 550;
+}
+
+.path-graph__version {
+  fill: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.path-graph__edge-label {
+  fill: var(--text-muted);
+  font-family: var(--font-sans);
+  font-size: 10px;
+}
+
+.path-graph__edge-range {
+  fill: var(--text-disabled);
+  font-family: var(--font-mono);
+  font-size: 10px;
+}
