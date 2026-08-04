@@ -5,4 +5,6 @@
  * app, a future CLI and a future GitHub Action.
  */
 
+export * from "./model/index.js";
+
 export const CORE_VERSION = "0.0.0";
