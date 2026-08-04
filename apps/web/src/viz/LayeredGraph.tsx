@@ -39,8 +39,10 @@ export function LayeredGraph({ selection }: { selection: Selection }) {
 
   const stageRef = useRef<HTMLDivElement>(null);
   const nodeRefs = useRef(new Map<string, HTMLElement>());
-  /** Where each box sat on the previous render, for the FLIP animation. */
-  const previousBoxes = useRef(new Map<string, DOMRect>());
+  /** Where each box sat on the previous render, in the stage's own scrolling
+   * coordinate space. Viewport coordinates would fold the reader's scrolling
+   * into the animation delta. */
+  const previousBoxes = useRef(new Map<string, { x: number; y: number }>());
   const [segments, setSegments] = useState<Segment[]>([]);
   const [canvasSize, setCanvasSize] = useState({ width: 0, height: 0 });
 
@@ -114,7 +116,7 @@ export function LayeredGraph({ selection }: { selection: Selection }) {
     const bounds = stage.getBoundingClientRect();
     setCanvasSize({ width: stage.scrollWidth, height: stage.scrollHeight });
 
-    flipMovedNodes(nodeRefs.current, previousBoxes.current);
+    flipMovedNodes(nodeRefs.current, previousBoxes.current, stage);
 
     const centreOf = (id: string) => {
       const element = nodeRefs.current.get(id);
@@ -249,7 +251,8 @@ export function LayeredGraph({ selection }: { selection: Selection }) {
  */
 function flipMovedNodes(
   nodes: Map<string, HTMLElement>,
-  previous: Map<string, DOMRect>,
+  previous: Map<string, { x: number; y: number }>,
+  stage: HTMLElement,
 ): void {
   // The Web Animations API is the capability that actually matters here; a
   // browser without it simply gets the instant reflow it had before.
@@ -258,7 +261,8 @@ function flipMovedNodes(
   const wantsMotion =
     canAnimate &&
     !globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-  const current = new Map<string, DOMRect>();
+  const current = new Map<string, { x: number; y: number }>();
+  const stageBox = stage.getBoundingClientRect();
 
   for (const [id, element] of nodes) {
     // A rect measured mid-flight includes the animation's transform, not the
@@ -270,14 +274,22 @@ function flipMovedNodes(
       }
     }
 
+    // Positions are recorded relative to the scrolled content, not the
+    // viewport. Otherwise scrolling between two clicks looks to FLIP like the
+    // boxes moved, and it animates them by the scroll distance — which is the
+    // "lines go crooked when I scroll and click" bug.
     const box = element.getBoundingClientRect();
-    current.set(id, box);
+    const point = {
+      x: box.left - stageBox.left + stage.scrollLeft,
+      y: box.top - stageBox.top + stage.scrollTop,
+    };
+    current.set(id, point);
 
     const before = previous.get(id);
     if (!before || !wantsMotion) continue;
 
-    const dx = before.left - box.left;
-    const dy = before.top - box.top;
+    const dx = before.x - point.x;
+    const dy = before.y - point.y;
     // Sub-pixel shifts are not worth an animation frame.
     if (Math.abs(dx) < 1 && Math.abs(dy) < 1) continue;
 
@@ -295,5 +307,5 @@ function flipMovedNodes(
   }
 
   previous.clear();
-  for (const [id, box] of current) previous.set(id, box);
+  for (const [id, point] of current) previous.set(id, point);
 }
