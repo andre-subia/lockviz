@@ -2,12 +2,13 @@ import type { NormalizedDependencyGraph } from "@lockviz/core";
 import { useId, useMemo, useState } from "react";
 import { searchPackages, useSelection } from "../state/selection.js";
 import { DependencyLanes } from "../viz/DependencyLanes.js";
+import { DependencyTree } from "../viz/DependencyTree.js";
 import { DetailTable } from "./DetailTable.js";
 import { ImpactView } from "./ImpactView.js";
 import { NativeSource } from "./NativeSource.js";
 import { WhyInstalled } from "./WhyInstalled.js";
 
-type Tab = "lanes" | "why" | "impact" | "source" | "all";
+type Tab = "graph" | "lanes" | "why" | "impact" | "source" | "all";
 
 /**
  * The working surface: search, a selection, and the views that answer questions
@@ -29,7 +30,7 @@ export function Explorer({
 }) {
   const selection = useSelection(source);
   const [query, setQuery] = useState("");
-  const [tab, setTab] = useState<Tab>(initialQuestion ?? "lanes");
+  const [tab, setTab] = useState<Tab>(initialQuestion ?? "graph");
   const searchId = useId();
 
   const results = useMemo(
@@ -101,6 +102,7 @@ export function Explorer({
       )}
 
       <div className="tabs" role="tablist">
+        <TabButton current={tab} id="graph" label="Graph" onSelect={setTab} />
         <TabButton current={tab} id="lanes" label="Lanes" onSelect={setTab} />
         <TabButton
           current={tab}
@@ -125,6 +127,7 @@ export function Explorer({
       </div>
 
       <div className="explorer__panel" id={`panel-${tab}`} role="tabpanel">
+        {tab === "graph" && <DependencyTree selection={selection} />}
         {tab === "lanes" && <DependencyLanes selection={selection} />}
         {tab === "why" && <WhyInstalled selection={selection} />}
         {tab === "impact" && <ImpactView selection={selection} />}

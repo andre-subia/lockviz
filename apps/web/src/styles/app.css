@@ -1210,3 +1210,338 @@
   font-family: var(--font-mono);
   font-size: 10px;
 }
+
+/* ---------- glass chrome ---------- */
+
+.app__header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  border-bottom: 1px solid var(--glass-border);
+  background: var(--surface);
+  backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+}
+
+.app__reset,
+.icon-button {
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-elevated);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease;
+}
+
+.app__reset:hover,
+.icon-button:hover {
+  border-color: var(--border-strong);
+  background: var(--surface-hover);
+}
+
+.icon-button {
+  min-width: 2rem;
+  padding: var(--space-1) var(--space-2);
+  line-height: 1.4;
+}
+
+/* The report is a drawer over the graph, not a page that replaces it: the
+   reader keeps their place in the visualization while they consult it. */
+.drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 30;
+  width: min(46rem, 100vw);
+  overflow-y: auto;
+  padding: var(--space-5);
+  border-left: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+}
+
+.drawer__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-4);
+}
+
+.drawer__title {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+
+/* ---------- dependency tree ---------- */
+
+.tree {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-height: 30rem;
+}
+
+.tree__stage {
+  position: relative;
+  flex: 1;
+  min-height: 30rem;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--glass-shadow);
+}
+
+/* Absolute rather than `height: 100%`: an <svg> with no width, height or
+   viewBox attribute falls back to its intrinsic 300x150, and `height: 100%`
+   only resolves if every ancestor has a definite height. Anchoring to the
+   stage, which is already positioned, makes it fill regardless. */
+.tree__svg {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+}
+
+.tree__svg:active {
+  cursor: grabbing;
+}
+
+.tree__toolbar {
+  position: absolute;
+  top: var(--space-3);
+  right: var(--space-3);
+  display: flex;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border-radius: var(--radius-md);
+}
+
+.tree__status,
+.tree__tooltip {
+  position: absolute;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  font-size: var(--text-xs);
+}
+
+.tree__status {
+  bottom: var(--space-3);
+  left: var(--space-3);
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.tree__tooltip {
+  top: var(--space-3);
+  left: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-width: 24rem;
+  border-left: 3px solid var(--selected);
+  pointer-events: none;
+}
+
+.tree__tooltip-meta {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  word-break: break-all;
+}
+
+.tree__hint {
+  margin: var(--space-3) 0 0;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+/* Links inherit the role colour of the node they point at, so the direction of
+   the relationship is readable without following the line to its end. */
+.tree__link {
+  fill: none;
+  stroke: var(--border-strong);
+  stroke-width: 1.25;
+  opacity: var(--opacity-secondary);
+  transition:
+    stroke 160ms ease,
+    opacity 160ms ease;
+}
+
+.tree__link[data-role="dependency"] {
+  stroke: var(--dependency);
+  opacity: var(--opacity-default);
+}
+
+.tree__link[data-role="dependent"] {
+  stroke: var(--dependent);
+  opacity: var(--opacity-default);
+}
+
+.tree__link[data-role="selected"] {
+  stroke: var(--selected);
+  stroke-width: 2;
+  opacity: 1;
+}
+
+.tree__link[data-role="context"] {
+  opacity: var(--opacity-context);
+}
+
+.tree__node,
+.tree__group {
+  cursor: pointer;
+}
+
+.tree__box {
+  fill: var(--surface-elevated);
+  stroke: var(--border);
+  stroke-width: 1;
+  transition:
+    fill 160ms ease,
+    stroke 160ms ease;
+}
+
+.tree__node:hover .tree__box {
+  fill: var(--surface-hover);
+  stroke: var(--border-strong);
+}
+
+/* Shape carries the package kind; colour carries its role in the selection.
+   Neither is ever the only signal. */
+.tree__node[data-shape="square"] .tree__box,
+.tree__node[data-shape="folder"] .tree__box {
+  stroke: var(--warning);
+}
+
+.tree__node[data-shape="question"] .tree__box {
+  stroke: var(--unknown);
+  stroke-dasharray: 4 3;
+}
+
+.tree__node[data-role="dependency"] .tree__box {
+  stroke: var(--dependency);
+  stroke-width: 1.75;
+}
+
+.tree__node[data-role="dependent"] .tree__box {
+  stroke: var(--dependent);
+  stroke-width: 1.75;
+}
+
+.tree__node[data-role="context"] {
+  opacity: var(--opacity-context);
+}
+
+.tree__node[data-selected="true"] .tree__box {
+  fill: color-mix(in srgb, var(--selected) 22%, var(--surface-elevated));
+  stroke: var(--selected-ring);
+  stroke-width: 2.5;
+}
+
+.tree__name {
+  fill: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 550;
+  pointer-events: none;
+}
+
+.tree__version {
+  fill: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  pointer-events: none;
+}
+
+.tree__toggle {
+  fill: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 15px;
+  text-anchor: middle;
+  pointer-events: none;
+}
+
+.tree__repeat {
+  fill: var(--warning);
+  font-size: 12px;
+  text-anchor: middle;
+  pointer-events: none;
+}
+
+/* A folded branch: one bubble with the count inside. This is what stops the
+   view from being a wall of nodes. */
+.tree__group-bubble {
+  fill: color-mix(in srgb, var(--selected) 16%, transparent);
+  stroke: var(--selected);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 2;
+  transition: fill 160ms ease;
+}
+
+.tree__group:hover .tree__group-bubble {
+  fill: color-mix(in srgb, var(--selected) 34%, transparent);
+}
+
+.tree__node:focus-visible {
+  outline: none;
+}
+
+.tree__node:focus-visible .tree__box,
+.tree__group:focus-visible .tree__group-bubble {
+  stroke: var(--selected-ring);
+  stroke-width: 3;
+}
+
+.tree__group-count {
+  fill: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  text-anchor: middle;
+  pointer-events: none;
+}
+
+/* ---------- layout for the graph-first shell ---------- */
+
+.app__main[data-phase="ready"] {
+  align-items: stretch;
+  justify-content: flex-start;
+  padding: var(--space-4);
+}
+
+.explorer {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  max-width: none;
+}
+
+.explorer__panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.tabs {
+  border-bottom: 1px solid var(--glass-border);
+}
+
+.table-wrap,
+.lanes__stage,
+.path,
+.evidence,
+.stat,
+.report__finding,
+.search__input,
+.search__results,
+.failure,
+.panel__empty {
+  backdrop-filter: blur(calc(var(--glass-blur) / 2));
+  -webkit-backdrop-filter: blur(calc(var(--glass-blur) / 2));
+}

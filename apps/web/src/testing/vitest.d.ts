@@ -9,7 +9,6 @@ import "vitest";
 import type { AxeMatchers } from "vitest-axe/matchers";
 
 declare module "vitest" {
-  // biome-ignore lint/correctness/noUnusedVariables: the type parameter is required by the module's own signature
   interface Assertion<T = unknown> extends AxeMatchers {}
   interface AsymmetricMatchersContaining extends AxeMatchers {}
 }

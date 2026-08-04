@@ -25,11 +25,48 @@ const TOKENS_CSS = readFileSync(
   "utf8",
 );
 
-/** Resolves a `--token` to the hex value declared in tokens.css. */
-function token(name: string): string {
-  const match = new RegExp(`${name}:\\s*(#[0-9a-fA-F]{3,8})`).exec(TOKENS_CSS);
-  if (!match?.[1]) throw new Error(`${name} is not declared in tokens.css`);
-  return match[1];
+/**
+ * Resolves a `--token` to a concrete colour.
+ *
+ * Surfaces are translucent, so an `rgba()` value has to be composited over the
+ * backdrop before its contrast means anything. Checking the raw alpha colour
+ * would pass tokens that are unreadable in practice.
+ */
+function token(name: string, backdrop = "#000000"): string {
+  const declaration = new RegExp(
+    `${name}:\\s*(#[0-9a-fA-F]{3,8}|rgba?\\([^)]+\\))`,
+  ).exec(TOKENS_CSS);
+  if (!declaration?.[1]) {
+    throw new Error(`${name} is not declared in tokens.css`);
+  }
+
+  const value = declaration[1];
+  return value.startsWith("#") ? value : composite(value, backdrop);
+}
+
+/** Flattens an `rgba()` colour onto an opaque backdrop. */
+function composite(rgba: string, backdrop: string): string {
+  const parts = rgba
+    .slice(rgba.indexOf("(") + 1, rgba.lastIndexOf(")"))
+    .split(",")
+    .map((part) => Number.parseFloat(part.trim()));
+
+  const [r = 0, g = 0, b = 0, alpha = 1] = parts;
+  const base = backdrop.replace("#", "");
+  const channels = [0, 2, 4].map((offset) =>
+    Number.parseInt(base.slice(offset, offset + 2), 16),
+  );
+
+  const blend = (top: number, bottom: number) =>
+    Math.round(top * alpha + bottom * (1 - alpha));
+
+  return `#${[
+    blend(r, channels[0] ?? 0),
+    blend(g, channels[1] ?? 0),
+    blend(b, channels[2] ?? 0),
+  ]
+    .map((channel) => channel.toString(16).padStart(2, "0"))
+    .join("")}`;
 }
 
 /** Relative luminance, per WCAG 2.2. */
@@ -281,7 +318,8 @@ describe("nodeRadius", () => {
 
 describe("palette contrast", () => {
   const background = token("--background");
-  const surface = token("--surface");
+  // Panels are glass: their contrast has to be measured after compositing.
+  const surface = token("--surface", background);
 
   it.each(["--text-primary", "--text-secondary", "--text-muted"])(
     "%s meets WCAG AA against the background",

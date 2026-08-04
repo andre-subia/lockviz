@@ -52,9 +52,11 @@ export function App() {
     [],
   );
 
-  // The report card is the landing screen; asking a question opens the
-  // explorer on the view that answers it.
+  // The graph is the landing screen — a reader who dropped a lockfile wants to
+  // see their dependency graph, not a page of counts. The report is one click
+  // away and stays available the whole time.
   const [question, setQuestion] = useState<QuestionId | null>(null);
+  const [showReport, setShowReport] = useState(false);
 
   const askQuestion = useCallback((asked: QuestionId) => {
     setQuestion(asked);
@@ -66,6 +68,16 @@ export function App() {
         <h1 className="app__wordmark">lockviz</h1>
         <p className="app__tagline">dependency graph debugger</p>
         <div className="app__header-spacer" />
+        {status.phase === "ready" && (
+          <button
+            aria-expanded={showReport}
+            className="app__reset"
+            onClick={() => setShowReport((open) => !open)}
+            type="button"
+          >
+            {showReport ? "Hide report" : "Report"}
+          </button>
+        )}
         {status.phase === "ready" && (
           <button
             className="app__reset"
@@ -114,19 +126,8 @@ export function App() {
           />
         )}
 
-        {status.phase === "ready" && question === null && (
-          <ReportCard bundle={status.bundle} onAskQuestion={askQuestion} />
-        )}
-
-        {status.phase === "ready" && question !== null && (
+        {status.phase === "ready" && (
           <>
-            <button
-              className="question explorer__back"
-              onClick={() => setQuestion(null)}
-              type="button"
-            >
-              ← Back to the report
-            </button>
             {question === "export" ? (
               <ExportMenu graph={status.bundle.graph} />
             ) : question === "compare" ? (
@@ -144,9 +145,36 @@ export function App() {
                     ? "impact"
                     : question === "why-installed"
                       ? "why"
-                      : "all"
+                      : question === "duplicates" || question === "non-registry"
+                        ? "all"
+                        : // No specific question: land on the graph. Someone
+                          // who just dropped a lockfile wants to see it.
+                          "graph"
                 }
               />
+            )}
+
+            {showReport && (
+              <aside className="drawer glass">
+                <div className="drawer__header">
+                  <h2 className="drawer__title">Report</h2>
+                  <button
+                    className="icon-button"
+                    onClick={() => setShowReport(false)}
+                    title="Close the report"
+                    type="button"
+                  >
+                    ✕
+                  </button>
+                </div>
+                <ReportCard
+                  bundle={status.bundle}
+                  onAskQuestion={(asked) => {
+                    askQuestion(asked);
+                    setShowReport(false);
+                  }}
+                />
+              </aside>
             )}
           </>
         )}
