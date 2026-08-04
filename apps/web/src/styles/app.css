@@ -1519,6 +1519,7 @@
   display: flex;
   flex-direction: column;
   flex: 1;
+  min-width: 0;
   max-width: none;
 }
 
@@ -1526,6 +1527,7 @@
   display: flex;
   flex: 1;
   flex-direction: column;
+  min-width: 0;
 }
 
 .tabs {
@@ -1825,7 +1827,12 @@
 
 .app__main[data-phase="ready"] .explorer,
 .app__main[data-phase="ready"] .explorer__panel {
+  min-width: 0;
   min-height: 0;
+}
+
+.app__main[data-phase="ready"] {
+  min-width: 0;
 }
 
 /* The footer is chrome the graph does not need to make room for. */
@@ -1901,9 +1908,14 @@
 
 /* ---------- layered graph with a left rail ---------- */
 
+/* `min-width: 0` has to be set on every flex box between the app shell and the
+   scrolling stage. A single `min-width: auto` anywhere in the chain lets the
+   whole column of boxes push its ancestors wide, and the graph grows instead of
+   scrolling — which is invisible until a project is wide enough to notice. */
 .explorer__stage {
   display: flex;
   flex: 1;
+  min-width: 0;
   min-height: 0;
   gap: var(--space-3);
 }
@@ -2085,6 +2097,9 @@
 .layered {
   position: relative;
   flex: 1;
+  /* Both matter: a flex item defaults to `min-width: auto`, which makes it grow
+     to fit its columns instead of scrolling them. */
+  min-width: 0;
   min-height: 0;
   overflow: auto;
   padding: var(--space-5);
@@ -2220,15 +2235,31 @@
   border-color: var(--dependent);
 }
 
+/* Selection is a glow, not a filled box: a hard blue rectangle competes with
+   the labels and reads as a form field. The halo sits behind the chip so the
+   text keeps its normal contrast. */
 .chip-node[data-selected="true"] {
-  border-color: var(--selected-ring);
-  background: color-mix(in srgb, var(--selected) 24%, var(--surface-elevated));
-  scale: 1.03;
+  border-color: color-mix(in srgb, var(--selected) 55%, transparent);
+  background:
+    radial-gradient(
+      120% 140% at 0% 50%,
+      color-mix(in srgb, var(--selected) 30%, transparent),
+      transparent 70%
+    ),
+    var(--surface-elevated);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--selected) 35%, transparent),
+    0 0 24px -4px color-mix(in srgb, var(--selected) 60%, transparent);
+  scale: 1.02;
 }
 
 .chip-node__name {
   font-size: var(--text-sm);
   font-weight: 600;
+}
+
+.chip-node[data-selected="true"] .chip-node__name {
+  color: var(--text-primary);
 }
 
 .chip-node__version {
