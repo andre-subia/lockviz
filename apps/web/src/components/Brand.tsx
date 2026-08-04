@@ -6,7 +6,14 @@
  * without any extra plumbing.
  */
 
-/** A padlock shackle over a node-link graph — the lockfile and the graph. */
+/**
+ * A padlock whose body holds a dependency graph.
+ *
+ * The name is `lock` + `viz`, and the mark says both: the shackle and body read
+ * as a padlock at 16px, and the three linked nodes inside are the graph the
+ * lockfile contains. The graph sits *within* the lock rather than beside it,
+ * because the whole premise is that the answer was already in the file.
+ */
 export function LogoMark() {
   return (
     <svg
@@ -15,29 +22,41 @@ export function LogoMark() {
       fill="none"
       viewBox="0 0 24 24"
     >
+      {/* Shackle */}
+      <path
+        d="M7.75 10.5V7.25a4.25 4.25 0 0 1 8.5 0v3.25"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeWidth="1.9"
+      />
+
+      {/* Body */}
       <rect
-        height="22"
-        rx="6"
+        height="11.5"
+        rx="2.6"
         stroke="currentColor"
-        strokeOpacity="0.25"
-        width="22"
-        x="1"
-        y="1"
+        strokeWidth="1.7"
+        width="17"
+        x="3.5"
+        y="10.5"
       />
+
+      {/* The graph inside: a root branching to two dependencies. */}
       <path
-        d="M8.5 10V8a3.5 3.5 0 0 1 7 0v2"
+        d="M8.4 13.9 12 16.2M15.6 13.9 12 16.2"
         stroke="currentColor"
         strokeLinecap="round"
-        strokeWidth="1.6"
+        strokeOpacity="0.75"
+        strokeWidth="1.2"
       />
-      <circle cx="7" cy="16" fill="currentColor" r="2" />
-      <circle cx="17" cy="16" fill="currentColor" r="2" />
-      <circle cx="12" cy="12.5" fill="currentColor" r="2" />
+      <circle cx="8.4" cy="13.9" fill="currentColor" r="1.35" />
+      <circle cx="15.6" cy="13.9" fill="currentColor" r="1.35" />
+      <circle cx="12" cy="18.5" fill="currentColor" r="1.6" />
       <path
-        d="M12 14.5 8.6 15.4M12 14.5l3.4.9"
+        d="M12 16.9v-.7"
         stroke="currentColor"
         strokeLinecap="round"
-        strokeWidth="1.3"
+        strokeWidth="1.2"
       />
     </svg>
   );
