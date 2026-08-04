@@ -2875,13 +2875,17 @@
 
 /* Wires are hidden while the boxes are still moving: a line drawn to where a
    box is *going* points at empty space for the length of the animation. */
+/* Wires fade out fast as the boxes start moving and ease back in once they
+   land. The asymmetry is deliberate: leaving early is invisible, arriving
+   slowly is what makes the whole reflow read as one continuous motion rather
+   than as a blink. */
 .layered__wires {
-  transition: opacity 180ms ease;
+  transition: opacity 260ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .layered__wires[data-settling="true"] {
   opacity: 0;
-  transition-duration: 90ms;
+  transition-duration: 100ms;
 }
 
 /* Boxes are opaque, and the wires paint behind them.

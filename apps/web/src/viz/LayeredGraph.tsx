@@ -71,6 +71,9 @@ export function LayeredGraph({ selection }: { selection: Selection }) {
   /** True while the boxes are mid-FLIP, so the wires stay hidden. */
   const [settling, setSettling] = useState(false);
   const settleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /** Mirrors `settling` for the layout effect, which must not re-enter while a
+   * reflow is already playing — and cannot read the state it just set. */
+  const settlingRef = useRef(false);
 
   // A pending reveal must not fire after the view is gone.
   useEffect(() => {
@@ -186,21 +189,6 @@ export function LayeredGraph({ selection }: { selection: Selection }) {
     const bounds = stage.getBoundingClientRect();
     setCanvasSize({ width: stage.scrollWidth, height: stage.scrollHeight });
 
-    // Wires are measured from where the boxes *land*, but the boxes spend the
-    // next 320ms travelling there. Drawing during that window puts every line
-    // somewhere its endpoints are not, so they are hidden until the movement
-    // finishes and then faded back in.
-    const moved = flipMovedNodes(
-      nodeRefs.current,
-      previousBoxes.current,
-      stage,
-    );
-    if (moved > 0) {
-      setSettling(true);
-      if (settleTimer.current) clearTimeout(settleTimer.current);
-      settleTimer.current = setTimeout(() => setSettling(false), FLIP_MS);
-    }
-
     const centreOf = (id: string) => {
       const element = nodeRefs.current.get(id);
       if (!element) return null;
@@ -262,6 +250,11 @@ export function LayeredGraph({ selection }: { selection: Selection }) {
     const stage = stageRef.current;
     if (!stage) return;
 
+    // Re-entering mid-reflow would cancel the animations still playing and then
+    // find nothing left to move, silently swallowing the whole transition.
+    // One reflow at a time.
+    if (settlingRef.current) return;
+
     const moved = flipMovedNodes(
       nodeRefs.current,
       previousBoxes.current,
@@ -269,9 +262,11 @@ export function LayeredGraph({ selection }: { selection: Selection }) {
     );
     if (moved === 0) return;
 
+    settlingRef.current = true;
     setSettling(true);
     if (settleTimer.current) clearTimeout(settleTimer.current);
     settleTimer.current = setTimeout(() => {
+      settlingRef.current = false;
       measureWires();
       setSettling(false);
     }, FLIP_MS);
