@@ -1,14 +1,51 @@
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { type DroppedFile, DropZone } from "./components/DropZone";
+import { type QuestionId, ReportCard } from "./views/ReportCard";
+import { AnalysisClient, type WorkerError } from "./worker/client";
+import type { AnalysisBundle } from "./worker/protocol";
 
-function formatBytes(size: number): string {
-  if (size < 1024) return `${size} B`;
-  if (size < 1024 * 1024) return `${(size / 1024).toFixed(1)} kB`;
-  return `${(size / 1024 / 1024).toFixed(1)} MB`;
-}
+type Status =
+  | { phase: "idle" }
+  | { phase: "analysing"; filename: string }
+  | { phase: "ready"; bundle: AnalysisBundle }
+  | { phase: "failed"; error: WorkerError; file: DroppedFile };
 
 export function App() {
-  const [file, setFile] = useState<DroppedFile | null>(null);
+  const [status, setStatus] = useState<Status>({ phase: "idle" });
+  const clientRef = useRef<AnalysisClient | null>(null);
+
+  if (clientRef.current === null) clientRef.current = new AnalysisClient();
+
+  useEffect(() => {
+    const client = clientRef.current;
+    return () => client?.dispose();
+  }, []);
+
+  const analyse = useCallback(
+    async (
+      file: DroppedFile,
+      format?: Parameters<AnalysisClient["parse"]>[2],
+    ) => {
+      setStatus({ phase: "analysing", filename: file.name });
+      try {
+        const bundle = await clientRef.current?.parse(
+          file.bytes,
+          file.name,
+          format,
+        );
+        if (bundle) setStatus({ phase: "ready", bundle });
+      } catch (error) {
+        setStatus({ phase: "failed", error: error as WorkerError, file });
+      }
+    },
+    [],
+  );
+
+  const askQuestion = useCallback((question: QuestionId) => {
+    // The views that answer these land in the next phase; until then the
+    // report card is the honest surface rather than a broken link.
+    console.info(`[lockviz] question requested: ${question}`);
+  }, []);
 
   return (
     <div className="app">
@@ -16,6 +53,15 @@ export function App() {
         <h1 className="app__wordmark">lockviz</h1>
         <p className="app__tagline">dependency graph debugger</p>
         <div className="app__header-spacer" />
+        {status.phase === "ready" && (
+          <button
+            className="app__reset"
+            onClick={() => setStatus({ phase: "idle" })}
+            type="button"
+          >
+            Load another file
+          </button>
+        )}
         <a
           className="app__repo-link"
           href="https://github.com/andre-subia/lockviz"
@@ -24,42 +70,123 @@ export function App() {
         </a>
       </header>
 
-      <main className="app__main">
-        <section className="intake">
-          <div className="intake__lede">
-            <h2 className="intake__title">
-              Understand a dependency graph before you change it
-            </h2>
-            <p className="intake__subtitle">
-              Why a package is installed, who depends on it, what an upgrade
-              would actually change — answered from your lockfile, with the
-              evidence attached.
-            </p>
-          </div>
+      <main className="app__main" data-phase={status.phase}>
+        {/* Every phase change is announced, so a screen reader user is not
+            left waiting on a silent spinner. */}
+        <div aria-live="polite" className="sr-only">
+          {status.phase === "analysing"
+            ? `Analysing ${status.filename}`
+            : status.phase === "ready"
+              ? `Analysis complete: ${status.bundle.graph.nodes.length} package instances found`
+              : status.phase === "failed"
+                ? `Could not read the file: ${status.error.message}`
+                : ""}
+        </div>
 
-          <DropZone onFile={setFile} />
+        {status.phase === "idle" && <Intake onFile={analyse} />}
 
-          <p className="intake__privacy">
-            <span aria-hidden="true">🔒</span>
-            Everything runs in your browser. Your lockfile is never uploaded.
-          </p>
+        {status.phase === "analysing" && (
+          <p className="app__status">Analysing {status.filename}…</p>
+        )}
 
-          {file && (
-            <div className="intake__accepted" aria-live="polite">
-              <dl>
-                <dt>File</dt>
-                <dd>{file.name}</dd>
-                <dt>Size</dt>
-                <dd>{formatBytes(file.size)}</dd>
-              </dl>
-            </div>
-          )}
-        </section>
+        {status.phase === "failed" && (
+          <Failure
+            error={status.error}
+            file={status.file}
+            onRetryAs={(format) => void analyse(status.file, format)}
+            onStartOver={() => setStatus({ phase: "idle" })}
+          />
+        )}
+
+        {status.phase === "ready" && (
+          <ReportCard bundle={status.bundle} onAskQuestion={askQuestion} />
+        )}
       </main>
 
       <footer className="app__footer">
         MIT licensed · runs entirely on your machine · no telemetry
       </footer>
     </div>
+  );
+}
+
+function Intake({ onFile }: { onFile: (file: DroppedFile) => void }) {
+  return (
+    <section className="intake">
+      <div className="intake__lede">
+        <h2 className="intake__title">
+          Understand a dependency graph before you change it
+        </h2>
+        <p className="intake__subtitle">
+          Why a package is installed, what depends on it, what an upgrade would
+          actually change — answered from your lockfile, with the evidence
+          attached.
+        </p>
+      </div>
+
+      <DropZone onFile={onFile} />
+
+      <p className="intake__privacy">
+        <span aria-hidden="true">🔒</span>
+        Everything runs in your browser. Your lockfile is never uploaded.
+      </p>
+    </section>
+  );
+}
+
+/**
+ * A failure the reader can do something about.
+ *
+ * Each kind gets its own remedy: an ambiguous file offers the candidate formats
+ * as buttons, a `bun.lockb` shows the exact command that produces a readable
+ * file. A generic "failed to parse" would waste the one thing the error knows.
+ */
+function Failure({
+  error,
+  onRetryAs,
+  onStartOver,
+}: {
+  error: WorkerError;
+  file: DroppedFile;
+  onRetryAs: (format: Parameters<AnalysisClient["parse"]>[2]) => void;
+  onStartOver: () => void;
+}) {
+  return (
+    <section className="failure" role="alert">
+      <h2 className="failure__title">
+        {error.kind === "ambiguous"
+          ? "This file could be more than one format"
+          : error.kind === "binary-lockfile"
+            ? "This is a binary lockfile"
+            : "lockviz could not read this file"}
+      </h2>
+      <p className="failure__message">{error.message}</p>
+
+      {error.kind === "ambiguous" && error.detection && (
+        <div className="failure__choices">
+          {error.detection.candidates.map((candidate) => (
+            <button
+              className="question"
+              key={candidate.format}
+              onClick={() => onRetryAs(candidate.format)}
+              type="button"
+            >
+              Read it as {candidate.format} (
+              {Math.round(candidate.confidence * 100)}% match)
+            </button>
+          ))}
+        </div>
+      )}
+
+      {error.conversionCommand && (
+        <pre className="failure__command">
+          <code>{error.conversionCommand}</code>
+        </pre>
+      )}
+
+      <button className="question" onClick={onStartOver} type="button">
+        Try a different file
+      </button>
+    </section>
   );
 }
