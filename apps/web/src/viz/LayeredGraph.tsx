@@ -1,0 +1,230 @@
+import type { PackageInstance } from "@lockviz/core";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import type { Selection } from "../state/selection.js";
+
+/** How many packages a column shows before folding the rest into a summary. */
+const COLUMN_CAP = 14;
+
+interface Column {
+  depth: number;
+  label: string;
+  nodes: PackageInstance[];
+  hidden: number;
+}
+
+interface Segment {
+  from: string;
+  to: string;
+  /** 1-based position along the highlighted route, when it is on one. */
+  step?: number;
+  path: string;
+}
+
+/**
+ * The graph as layered columns, with the selected route lit up through it.
+ *
+ * The layout answers the product's central question directly: columns are
+ * **depth from the project root**, so a package's column *is* how far it sits
+ * from something you actually asked for. Selecting a package draws its route
+ * from the root as a numbered path and dims everything else — the whole graph
+ * stays as context without competing for attention.
+ *
+ * Boxes are real DOM elements rather than SVG text: they stay selectable,
+ * searchable with the browser's find, and readable by a screen reader. Only the
+ * connecting curves are SVG, measured from the laid-out boxes so the two can
+ * never drift apart.
+ */
+export function LayeredGraph({ selection }: { selection: Selection }) {
+  const { graph, selectedId, select, roleOf, why } = selection;
+
+  const stageRef = useRef<HTMLDivElement>(null);
+  const nodeRefs = useRef(new Map<string, HTMLElement>());
+  const [segments, setSegments] = useState<Segment[]>([]);
+  const [canvasSize, setCanvasSize] = useState({ width: 0, height: 0 });
+
+  const columns = useMemo<Column[]>(() => {
+    const depths = graph.depthFromRoots();
+    const byDepth = new Map<number, PackageInstance[]>();
+
+    for (const node of graph.nodes) {
+      // Unreachable packages have no depth; they get their own trailing column
+      // rather than being hidden, because "present but unreachable" is a real
+      // and interesting state.
+      const depth = depths.get(node.id) ?? -1;
+      const bucket = byDepth.get(depth);
+      if (bucket) bucket.push(node);
+      else byDepth.set(depth, [node]);
+    }
+
+    const maxDepth = Math.max(...[...byDepth.keys()].filter((d) => d >= 0), 0);
+
+    const build = (depth: number): Column | null => {
+      const all = byDepth.get(depth);
+      if (!all || all.length === 0) return null;
+
+      // The selected route must always be visible, however long the column is.
+      const onRoute = new Set(why?.paths[0]?.nodes ?? []);
+      const sorted = [...all].sort((a, b) => {
+        const routeDiff = Number(onRoute.has(b.id)) - Number(onRoute.has(a.id));
+        return routeDiff || a.name.localeCompare(b.name);
+      });
+
+      return {
+        depth,
+        label:
+          depth === -1
+            ? "Unreachable"
+            : depth === 0
+              ? "Project root"
+              : `Depth ${depth}`,
+        nodes: sorted.slice(0, COLUMN_CAP),
+        hidden: Math.max(0, sorted.length - COLUMN_CAP),
+      };
+    };
+
+    const ordered: Column[] = [];
+    for (let depth = 0; depth <= maxDepth; depth++) {
+      const column = build(depth);
+      if (column) ordered.push(column);
+    }
+    const unreachable = build(-1);
+    if (unreachable) ordered.push(unreachable);
+
+    return ordered;
+  }, [graph, why]);
+
+  const visibleIds = useMemo(
+    () => new Set(columns.flatMap((column) => column.nodes.map((n) => n.id))),
+    [columns],
+  );
+
+  /**
+   * Measures the laid-out boxes and turns each edge into a curve.
+   *
+   * `useLayoutEffect` rather than `useEffect`: the curves have to be computed
+   * from the final positions before the browser paints, or every re-layout
+   * shows one frame of edges attached to the wrong places.
+   */
+  useLayoutEffect(() => {
+    const stage = stageRef.current;
+    if (!stage) return;
+
+    const bounds = stage.getBoundingClientRect();
+    setCanvasSize({ width: stage.scrollWidth, height: stage.scrollHeight });
+
+    const centreOf = (id: string) => {
+      const element = nodeRefs.current.get(id);
+      if (!element) return null;
+      const box = element.getBoundingClientRect();
+      return {
+        left: box.left - bounds.left + stage.scrollLeft,
+        right: box.right - bounds.left + stage.scrollLeft,
+        y: box.top - bounds.top + stage.scrollTop + box.height / 2,
+      };
+    };
+
+    const routeSteps = new Map<string, number>();
+    const route = why?.paths[0];
+    if (route) {
+      route.edges.forEach((edgeId, index) => {
+        routeSteps.set(edgeId, index + 1);
+      });
+    }
+
+    const next: Segment[] = [];
+    for (const edge of graph.edges) {
+      if (!visibleIds.has(edge.from) || !visibleIds.has(edge.to)) continue;
+
+      const from = centreOf(edge.from);
+      const to = centreOf(edge.to);
+      if (!from || !to) continue;
+
+      const x1 = from.right;
+      const x2 = to.left;
+      const mid = (x1 + x2) / 2;
+
+      const segment: Segment = {
+        from: edge.from,
+        to: edge.to,
+        path: `M ${x1} ${from.y} C ${mid} ${from.y}, ${mid} ${to.y}, ${x2} ${to.y}`,
+      };
+      const step = routeSteps.get(edge.id);
+      if (step !== undefined) segment.step = step;
+
+      next.push(segment);
+    }
+
+    setSegments(next);
+  }, [graph, visibleIds, why]);
+
+  return (
+    <div className="layered" ref={stageRef}>
+      <svg
+        aria-hidden="true"
+        className="layered__wires"
+        height={canvasSize.height}
+        width={canvasSize.width}
+      >
+        {segments.map((segment) => (
+          <path
+            className="layered__wire"
+            d={segment.path}
+            data-on-route={segment.step !== undefined}
+            data-role={roleOf(segment.to)}
+            key={`${segment.from}->${segment.to}`}
+          />
+        ))}
+      </svg>
+
+      <div className="layered__columns">
+        {columns.map((column) => (
+          <section className="layer" key={column.depth}>
+            <h3 className="layer__label">{column.label}</h3>
+            <ul className="layer__nodes">
+              {column.nodes.map((node) => {
+                const step = why?.paths[0]?.nodes.indexOf(node.id);
+                return (
+                  <li key={node.id}>
+                    <button
+                      aria-pressed={node.id === selectedId}
+                      className="chip-node"
+                      data-role={roleOf(node.id)}
+                      data-selected={node.id === selectedId}
+                      onClick={() => select(node.id)}
+                      ref={(element) => {
+                        if (element) nodeRefs.current.set(node.id, element);
+                        else nodeRefs.current.delete(node.id);
+                      }}
+                      type="button"
+                    >
+                      {step !== undefined && step >= 0 && (
+                        <span className="chip-node__step">{step + 1}</span>
+                      )}
+                      <span className="chip-node__name">{node.name}</span>
+                      <span className="chip-node__version">
+                        {node.version ?? "no version"}
+                        {/* Source is only worth the space when it is a fact
+                            about provenance. A root has no meaningful source,
+                            and "registry" is the unremarkable default. */}
+                        {!node.isRoot &&
+                        node.source !== "registry" &&
+                        node.source !== "unknown"
+                          ? ` · ${node.source}`
+                          : ""}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+              {column.hidden > 0 && (
+                <li className="layer__more">
+                  +{column.hidden} more — narrow with search
+                </li>
+              )}
+            </ul>
+          </section>
+        ))}
+      </div>
+    </div>
+  );
+}

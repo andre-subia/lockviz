@@ -1,14 +1,15 @@
 import type { NormalizedDependencyGraph } from "@lockviz/core";
 import { useId, useMemo, useState } from "react";
 import { searchPackages, useSelection } from "../state/selection.js";
-import { DependencyLanes } from "../viz/DependencyLanes.js";
-import { DependencyTree } from "../viz/DependencyTree.js";
+import { LayeredGraph } from "../viz/LayeredGraph.js";
+import { RadialGraph } from "../viz/RadialGraph.js";
 import { DetailTable } from "./DetailTable.js";
 import { ImpactView } from "./ImpactView.js";
 import { NativeSource } from "./NativeSource.js";
+import { RoutePanel } from "./RoutePanel.js";
 import { WhyInstalled } from "./WhyInstalled.js";
 
-type Tab = "graph" | "lanes" | "why" | "impact" | "source" | "all";
+type Tab = "graph" | "radial" | "why" | "impact" | "source" | "all";
 
 /**
  * The working surface: search, a selection, and the views that answer questions
@@ -74,7 +75,7 @@ export function Explorer({
       </div>
 
       {query.trim() !== "" && results.length > 0 && (
-        <ul className="search__results">
+        <ul className="search__results glass">
           {results.slice(0, 12).map((node) => (
             <li key={node.id}>
               <button
@@ -103,7 +104,7 @@ export function Explorer({
 
       <div className="tabs" role="tablist">
         <TabButton current={tab} id="graph" label="Graph" onSelect={setTab} />
-        <TabButton current={tab} id="lanes" label="Lanes" onSelect={setTab} />
+        <TabButton current={tab} id="radial" label="Radial" onSelect={setTab} />
         <TabButton
           current={tab}
           disabled={selection.selectedId === null}
@@ -126,22 +127,27 @@ export function Explorer({
         />
       </div>
 
-      <div className="explorer__panel" id={`panel-${tab}`} role="tabpanel">
-        {tab === "graph" && <DependencyTree selection={selection} />}
-        {tab === "lanes" && <DependencyLanes selection={selection} />}
-        {tab === "why" && <WhyInstalled selection={selection} />}
-        {tab === "impact" && <ImpactView selection={selection} />}
-        {tab === "source" && selectedNode !== undefined && (
-          <section className="panel">
-            <NativeSource node={selectedNode} text={sourceText} />
-          </section>
+      <div className="explorer__stage">
+        {(tab === "graph" || tab === "radial") && (
+          <RoutePanel selection={selection} />
         )}
-        {tab === "all" && (
-          <DetailTable
-            caption="Every package instance in this lockfile"
-            selection={selection}
-          />
-        )}
+        <div className="explorer__panel" id={`panel-${tab}`} role="tabpanel">
+          {tab === "graph" && <LayeredGraph selection={selection} />}
+          {tab === "radial" && <RadialGraph selection={selection} />}
+          {tab === "why" && <WhyInstalled selection={selection} />}
+          {tab === "impact" && <ImpactView selection={selection} />}
+          {tab === "source" && selectedNode !== undefined && (
+            <section className="panel">
+              <NativeSource node={selectedNode} text={sourceText} />
+            </section>
+          )}
+          {tab === "all" && (
+            <DetailTable
+              caption="Every package instance in this lockfile"
+              selection={selection}
+            />
+          )}
+        </div>
       </div>
     </section>
   );
