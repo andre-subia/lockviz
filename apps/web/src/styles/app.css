@@ -2883,3 +2883,39 @@
   opacity: 0;
   transition-duration: 90ms;
 }
+
+/* Boxes are opaque, and the wires paint behind them.
+   With a translucent box a line passing *behind* shows through and reads as a
+   connection — which is how @babel/core appeared wired to something it has no
+   relationship with. */
+.layered__wires {
+  z-index: 0;
+}
+
+.layered__columns {
+  z-index: 1;
+}
+
+.chip-node {
+  background: var(--surface-solid);
+}
+
+.chip-node:hover {
+  background: color-mix(in srgb, #fff 7%, var(--surface-solid));
+}
+
+.chip-node[data-selected="true"] {
+  background:
+    radial-gradient(
+      120% 140% at 0% 50%,
+      color-mix(in srgb, var(--selected) 30%, transparent),
+      transparent 70%
+    ),
+    var(--surface-solid);
+}
+
+/* A wire stops at the box edge; it should never run under a neighbour and out
+   the other side. */
+.layered__wire {
+  stroke-linecap: round;
+}

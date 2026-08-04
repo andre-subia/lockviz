@@ -1,5 +1,12 @@
 import type { PackageInstance } from "@lockviz/core";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import type { Selection } from "../state/selection.js";
 
 /**
@@ -49,6 +56,7 @@ export function LayeredGraph({ selection }: { selection: Selection }) {
   const { graph, selectedId, select, roleOf, why } = selection;
 
   const stageRef = useRef<HTMLDivElement>(null);
+  const columnsRef = useRef<HTMLDivElement>(null);
   const nodeRefs = useRef(new Map<string, HTMLElement>());
   /** Where each box sat on the previous render, in the stage's own scrolling
    * coordinate space. Viewport coordinates would fold the reader's scrolling
@@ -171,7 +179,7 @@ export function LayeredGraph({ selection }: { selection: Selection }) {
    * from the final positions before the browser paints, or every re-layout
    * shows one frame of edges attached to the wrong places.
    */
-  useLayoutEffect(() => {
+  const measureWires = useCallback(() => {
     const stage = stageRef.current;
     if (!stage) return;
 
@@ -243,6 +251,50 @@ export function LayeredGraph({ selection }: { selection: Selection }) {
     setSegments(next);
   }, [drawn, why]);
 
+  useLayoutEffect(() => {
+    measureWires();
+  }, [measureWires]);
+
+  // Boxes are measured from where they land; they spend the next 320ms
+  // travelling there. Wires stay hidden for that window, then re-measure and
+  // fade back in — drawing mid-flight puts every line where its ends are not.
+  useLayoutEffect(() => {
+    const stage = stageRef.current;
+    if (!stage) return;
+
+    const moved = flipMovedNodes(
+      nodeRefs.current,
+      previousBoxes.current,
+      stage,
+    );
+    if (moved === 0) return;
+
+    setSettling(true);
+    if (settleTimer.current) clearTimeout(settleTimer.current);
+    settleTimer.current = setTimeout(() => {
+      measureWires();
+      setSettling(false);
+    }, FLIP_MS);
+  }, [measureWires]);
+
+  /**
+   * Re-measure whenever the laid-out content changes size.
+   *
+   * Column heights shift for reasons the wire deps cannot see — a long package
+   * name wrapping to a second line, a column expanding, the window resizing.
+   * Any of those leaves the wires attached to where the boxes used to be, which
+   * is the "line ends in empty space" bug.
+   */
+  useEffect(() => {
+    const columnsEl = columnsRef.current;
+    if (!columnsEl || typeof ResizeObserver === "undefined") return;
+
+    const observer = new ResizeObserver(() => measureWires());
+    observer.observe(columnsEl);
+    for (const child of columnsEl.children) observer.observe(child);
+    return () => observer.disconnect();
+  }, [measureWires]);
+
   return (
     <div className="layered" ref={stageRef}>
       <svg
@@ -276,7 +328,7 @@ export function LayeredGraph({ selection }: { selection: Selection }) {
           : `Showing the route and everything touching the selection · ${segments.length} of ${graph.edges.length} links`}
       </p>
 
-      <div className="layered__columns">
+      <div className="layered__columns" ref={columnsRef}>
         {columns.map((column) => (
           <section
             className="layer"
