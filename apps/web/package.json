@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@lockviz/core": "workspace:*",
+    "@tanstack/react-virtual": "^3.14.9",
     "d3-array": "^3.2.4",
     "d3-brush": "^3.0.0",
     "d3-scale": "^4.0.2",

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { type DroppedFile, DropZone } from "./components/DropZone";
+import { Explorer } from "./views/Explorer";
 import { type QuestionId, ReportCard } from "./views/ReportCard";
 import { AnalysisClient, type WorkerError } from "./worker/client";
 import type { AnalysisBundle } from "./worker/protocol";
@@ -41,10 +42,12 @@ export function App() {
     [],
   );
 
-  const askQuestion = useCallback((question: QuestionId) => {
-    // The views that answer these land in the next phase; until then the
-    // report card is the honest surface rather than a broken link.
-    console.info(`[lockviz] question requested: ${question}`);
+  // The report card is the landing screen; asking a question opens the
+  // explorer on the view that answers it.
+  const [question, setQuestion] = useState<QuestionId | null>(null);
+
+  const askQuestion = useCallback((asked: QuestionId) => {
+    setQuestion(asked);
   }, []);
 
   return (
@@ -56,7 +59,10 @@ export function App() {
         {status.phase === "ready" && (
           <button
             className="app__reset"
-            onClick={() => setStatus({ phase: "idle" })}
+            onClick={() => {
+              setQuestion(null);
+              setStatus({ phase: "idle" });
+            }}
             type="button"
           >
             Load another file
@@ -98,8 +104,30 @@ export function App() {
           />
         )}
 
-        {status.phase === "ready" && (
+        {status.phase === "ready" && question === null && (
           <ReportCard bundle={status.bundle} onAskQuestion={askQuestion} />
+        )}
+
+        {status.phase === "ready" && question !== null && (
+          <>
+            <button
+              className="question explorer__back"
+              onClick={() => setQuestion(null)}
+              type="button"
+            >
+              ← Back to the report
+            </button>
+            <Explorer
+              graph={status.bundle.graph}
+              initialQuestion={
+                question === "who-depends"
+                  ? "impact"
+                  : question === "why-installed"
+                    ? "why"
+                    : "all"
+              }
+            />
+          </>
         )}
       </main>
 
