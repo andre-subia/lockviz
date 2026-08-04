@@ -6,5 +6,6 @@
  */
 
 export * from "./model/index.js";
+export * from "./source/index.js";
 
 export const CORE_VERSION = "0.0.0";
