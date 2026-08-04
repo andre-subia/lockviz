@@ -1588,6 +1588,15 @@
   fill: none;
   stroke: var(--grid);
   stroke-width: 1;
+  transition: opacity 260ms ease;
+}
+
+/* Once a node has been dragged, its distance from the centre is wherever the
+   reader put it, not its depth — so the rings would be measuring against a
+   scale that no longer holds. They come back with the reset button, which puts
+   every node back on its ring. */
+.radial__svg[data-arranged="true"] .radial__ring {
+  opacity: 0;
 }
 
 .radial__link {
@@ -1690,29 +1699,44 @@
   stroke-width: 2;
 }
 
-/* A pulsing halo marks the selection without needing a second colour. */
+/*
+ * A steady halo marks the selection.
+ *
+ * It animates once, on selection, and then holds. A ring that breathes forever
+ * is motion with nothing behind it: nothing about the selected package is
+ * changing, so the movement pulls the eye away from the graph on a loop and
+ * never pays it back.
+ */
 .radial__halo {
   fill: none;
   stroke: var(--selected-ring);
-  stroke-width: 1.5;
-  opacity: 0.5;
-  animation: radial-pulse 2.4s ease-in-out infinite;
+  stroke-width: 2;
+  opacity: 0.7;
+  animation: radial-select 260ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-@keyframes radial-pulse {
-  0%,
-  100% {
-    opacity: 0.5;
-    scale: 1;
+@keyframes radial-select {
+  from {
+    opacity: 0;
+    scale: 0.5;
   }
-  50% {
-    opacity: 0.15;
-    scale: 1.28;
+  to {
+    opacity: 0.7;
+    scale: 1;
   }
 }
 
 .radial__node:hover .radial__dot {
   r: 9;
+}
+
+/* The rectangle behind the name is the target; the text itself stays out of
+   hit-testing so a click never lands in the gap between two letters. */
+.radial__label-hit {
+  fill: none;
+  /* `all` counts the fill's geometry whatever it is painted with — which is
+     how an invisible rectangle can still be clicked. */
+  pointer-events: all;
 }
 
 .radial__label {

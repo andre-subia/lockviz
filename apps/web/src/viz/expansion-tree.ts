@@ -48,8 +48,17 @@ export const DEFAULT_BUILD: Omit<BuildOptions, "expanded"> = {
 
 export interface BuildResult {
   root: TreeNodeData;
-  /** How many package nodes ended up on screen. */
+  /**
+   * How many *packages* ended up on screen.
+   *
+   * Distinct from `drawnCount` because a folded branch draws a bubble that is
+   * not a package. Reporting the drawn total against the graph's package count
+   * would compare two different things — "52 of 226" when 31 packages are
+   * visible and the other 21 marks are the folds hiding the rest.
+   */
   visibleCount: number;
+  /** Every mark drawn, packages and fold bubbles alike. This is what the cap counts. */
+  drawnCount: number;
   /** True when a cap stopped the walk before everything expanded was drawn. */
   truncated: boolean;
 }
@@ -67,6 +76,7 @@ export function buildExpansionTree(
   const { expanded, maxNodes, maxDepth } = { ...DEFAULT_BUILD, ...options };
 
   let visibleCount = 0;
+  let drawnCount = 0;
   let truncated = false;
 
   const subtreeSize = makeSubtreeSizer(graph);
@@ -79,6 +89,7 @@ export function buildExpansionTree(
   ): TreeNodeData => {
     const key = `${keyPrefix}/${instance.id}`;
     visibleCount++;
+    drawnCount++;
 
     const node: TreeNodeData = { key, kind: "package", instance };
 
@@ -102,11 +113,11 @@ export function buildExpansionTree(
           collapsedCount: subtreeSize(instance.id),
         },
       ];
-      visibleCount++;
+      drawnCount++;
       return node;
     }
 
-    if (visibleCount + dependencies.length > maxNodes) {
+    if (drawnCount + dependencies.length > maxNodes) {
       truncated = true;
       node.hasHiddenChildren = true;
       node.children = [
@@ -117,7 +128,7 @@ export function buildExpansionTree(
           collapsedCount: subtreeSize(instance.id),
         },
       ];
-      visibleCount++;
+      drawnCount++;
       return node;
     }
 
@@ -139,6 +150,7 @@ export function buildExpansionTree(
     return {
       root: build(roots[0], new Set(), "", 0),
       visibleCount,
+      drawnCount,
       truncated,
     };
   }
@@ -161,7 +173,7 @@ export function buildExpansionTree(
     );
   }
 
-  return { root, visibleCount, truncated };
+  return { root, visibleCount, drawnCount, truncated };
 }
 
 /**

@@ -22,6 +22,10 @@ const RING = 150;
  * from destroying each other.
  */
 const DRAG_THRESHOLD = 4;
+/** Must match `.radial__label` in the stylesheet, which is what actually draws. */
+const LABEL_SIZE = 11.5;
+/** Height of a label's hit area. Taller than the text, so it is easy to hit. */
+const LABEL_HIT = 17;
 
 interface Placed {
   data: TreeNodeData;
@@ -369,6 +373,7 @@ export function RadialGraph({
       <svg
         aria-label={`Dependency graph: ${visibleCount} of ${graph.nodeCount} packages shown, arranged by depth from the project root. Folded branches show how many packages are inside.`}
         className="radial__svg"
+        data-arranged={displaced.size > 0}
         ref={svgRef}
         role="tree"
       >
@@ -574,6 +579,9 @@ function RadialNode({
   const flipped = degrees > 90 || degrees < -90;
   const radius = selected ? 9 : 6;
   const shape = nodeShape(instance);
+  const label = truncate(instance.name, 18);
+  const width = labelWidth(label);
+  const gap = radius + 7;
 
   return (
     <g
@@ -621,13 +629,20 @@ function RadialNode({
       {selected && <circle className="radial__halo" r={radius + 8} />}
       <circle className="radial__dot" r={radius} />
       <g transform={`rotate(${flipped ? degrees + 180 : degrees})`}>
+        <rect
+          className="radial__label-hit"
+          height={LABEL_HIT}
+          width={width + 8}
+          x={flipped ? -(gap + width + 4) : gap - 4}
+          y={4 - LABEL_HIT + 4}
+        />
         <text
           className="radial__label"
           textAnchor={flipped ? "end" : "start"}
-          x={flipped ? -(radius + 7) : radius + 7}
+          x={flipped ? -gap : gap}
           y={4}
         >
-          {truncate(instance.name, 18)}
+          {label}
         </text>
       </g>
     </g>
@@ -636,4 +651,43 @@ function RadialNode({
 
 function truncate(value: string, limit: number): string {
   return value.length > limit ? `${value.slice(0, limit - 1)}…` : value;
+}
+
+/**
+ * How wide a label will be drawn, measured once per distinct name.
+ *
+ * The name is what a reader aims at — the dot is six pixels across — so it
+ * needs to be a target, and that means a rectangle behind it. SVG text only
+ * hit-tests where the glyphs put ink, which leaves a hole between every pair of
+ * letters and misses anyone aiming at the middle of a word.
+ *
+ * Canvas measurement rather than the DOM: it is exact, and it costs one call
+ * per distinct string instead of a forced layout on every re-render.
+ */
+const labelWidths = new Map<string, number>();
+
+let measurer: CanvasRenderingContext2D | null | undefined;
+
+function labelWidth(text: string): number {
+  const cached = labelWidths.get(text);
+  if (cached !== undefined) return cached;
+
+  if (measurer === undefined) {
+    measurer = document.createElement("canvas").getContext("2d");
+    if (measurer) {
+      const family = getComputedStyle(document.documentElement)
+        .getPropertyValue("--font-sans")
+        .trim();
+      measurer.font = `${LABEL_SIZE}px ${family || "sans-serif"}`;
+    }
+  }
+
+  // jsdom has no canvas. An approximation is the right answer for a hit area —
+  // being a couple of pixels out is invisible, and crashing the tests is not.
+  const width = measurer
+    ? measurer.measureText(text).width
+    : text.length * LABEL_SIZE * 0.55;
+
+  labelWidths.set(text, width);
+  return width;
 }
