@@ -27,6 +27,18 @@
       }
     }
   },
+  "overrides": [
+    {
+      "includes": ["apps/web/src/styles/tokens.css"],
+      "linter": {
+        "rules": {
+          "complexity": {
+            "noImportantStyles": "off"
+          }
+        }
+      }
+    }
+  ],
   "assist": {
     "actions": {
       "source": {

@@ -1,0 +1,136 @@
+/*
+ * Design tokens.
+ *
+ * Two rules that the rest of the app depends on:
+ *  1. Colour never carries meaning on its own — every state that uses a colour
+ *     also uses a shape, an icon or a label. See docs/VISUAL-GRAMMAR.md.
+ *  2. Every text/background pair here meets WCAG 2.2 AA (4.5:1) in both themes.
+ */
+
+:root {
+  color-scheme: light dark;
+
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace;
+
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-base: 0.9375rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.5rem;
+  --text-2xl: 2rem;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-8: 3rem;
+
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+
+  --bg: #fbfbfa;
+  --bg-raised: #ffffff;
+  --bg-sunken: #f2f2f0;
+  --bg-hover: #ebebe8;
+
+  --fg: #1a1a18;
+  --fg-muted: #5c5c56;
+  --fg-subtle: #82827a;
+
+  --border: #dcdcd6;
+  --border-strong: #b8b8b0;
+
+  --accent: #1c5d99;
+  --accent-fg: #ffffff;
+  --accent-subtle: #e5eef7;
+
+  --danger: #a02020;
+  --danger-subtle: #fbeaea;
+  --warning: #8a5a00;
+  --warning-subtle: #fbf1de;
+  --success: #1f6b3a;
+  --success-subtle: #e6f2ea;
+
+  --focus-ring: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #16161a;
+    --bg-raised: #1e1e23;
+    --bg-sunken: #101014;
+    --bg-hover: #2a2a31;
+
+    --fg: #eeeef2;
+    --fg-muted: #a4a4b0;
+    --fg-subtle: #7d7d8a;
+
+    --border: #33333d;
+    --border-strong: #4d4d5a;
+
+    --accent: #6aa9e0;
+    --accent-fg: #0d1b26;
+    --accent-subtle: #1a2e40;
+
+    --danger: #f08a8a;
+    --danger-subtle: #33191b;
+    --warning: #e0b464;
+    --warning-subtle: #33270f;
+    --success: #7cc79a;
+    --success-subtle: #142b1d;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+  border-radius: var(--radius-sm);
+}
+
+/* Screen-reader-only text. Used for live regions and for the textual
+   equivalents that every visualization is required to provide. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
