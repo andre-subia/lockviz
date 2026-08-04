@@ -5,6 +5,7 @@
  * app, a future CLI and a future GitHub Action.
  */
 
+export * from "./adapters/index.js";
 export * from "./detect/index.js";
 export * from "./model/index.js";
 export * from "./source/index.js";
