@@ -47,29 +47,41 @@ export function Explorer({
         </div>
       )}
 
-      <div className="tabs" role="tablist">
-        <TabButton current={tab} id="graph" label="Graph" onSelect={setTab} />
-        <TabButton current={tab} id="radial" label="Radial" onSelect={setTab} />
-        <TabButton
-          current={tab}
-          disabled={selection.selectedId === null}
-          id="why"
-          label="Why installed"
-          onSelect={setTab}
-        />
-        <TabButton
-          current={tab}
-          disabled={selection.selectedId === null}
-          id="impact"
-          label="What depends on it"
-          onSelect={setTab}
-        />
-        <TabButton
-          current={tab}
-          id="all"
-          label="All packages"
-          onSelect={setTab}
-        />
+      <div className="tabs-row">
+        <div className="tabs" role="tablist">
+          <TabButton current={tab} id="graph" label="Graph" onSelect={setTab} />
+          <TabButton
+            current={tab}
+            id="radial"
+            label="Radial"
+            onSelect={setTab}
+          />
+          <TabButton
+            current={tab}
+            disabled={selection.selectedId === null}
+            id="why"
+            label="Why installed"
+            onSelect={setTab}
+          />
+          <TabButton
+            current={tab}
+            disabled={selection.selectedId === null}
+            id="impact"
+            label="What depends on it"
+            onSelect={setTab}
+          />
+          <TabButton
+            current={tab}
+            id="all"
+            label="All packages"
+            onSelect={setTab}
+          />
+        </div>
+
+        <div className="tabs__spacer" />
+        {/* Outside the tablist: `role="tablist"` may only contain tabs, and an
+            extra child there is an actual ARIA violation, not a nitpick. */}
+        {(tab === "graph" || tab === "radial" || tab === "why") && <Legend />}
       </div>
 
       <div className="explorer__stage">
@@ -125,5 +137,44 @@ function TabButton({
     >
       {label}
     </button>
+  );
+}
+
+/**
+ * What the colours and line styles mean.
+ *
+ * Inline on the tab row rather than tucked in a panel: a legend behind a click
+ * is a legend nobody reads, and every one of these encodings is meaningless
+ * until someone has been told what it is. Each entry names its meaning in
+ * words, so the swatch is reinforcement rather than the only signal.
+ */
+function Legend() {
+  return (
+    <ul className="legend-bar">
+      <li className="legend-bar__item">
+        <span className="legend-bar__swatch" data-kind="selected" />
+        Selected
+      </li>
+      <li className="legend-bar__item">
+        <span className="legend-bar__swatch" data-kind="dependency" />
+        It depends on
+      </li>
+      <li className="legend-bar__item">
+        <span className="legend-bar__swatch" data-kind="dependent" />
+        Depends on it
+      </li>
+      <li className="legend-bar__item">
+        <span className="legend-bar__line" data-kind="route" />
+        Route
+      </li>
+      <li className="legend-bar__item">
+        <span className="legend-bar__line" data-kind="peer" />
+        Peer
+      </li>
+      <li className="legend-bar__item">
+        <span className="legend-bar__line" data-kind="optional" />
+        Optional
+      </li>
+    </ul>
   );
 }

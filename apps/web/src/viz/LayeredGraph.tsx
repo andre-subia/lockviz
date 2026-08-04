@@ -137,9 +137,25 @@ export function LayeredGraph({ selection }: { selection: Selection }) {
       });
     }
 
+    // Which links are worth drawing at all.
+    //
+    // Every edge at once is not a graph, it is a texture: fifty near-parallel
+    // curves through one column gap carry no information a reader can recover.
+    // So the view draws the links that answer the current question — the route
+    // and whatever touches the selection — and, with nothing selected, only
+    // what the project depends on directly.
+    const routeNodes = new Set(why?.paths[0]?.nodes ?? []);
+    const rootIds = new Set(graph.roots);
+    const relevant = (from: string, to: string): boolean => {
+      if (selectedId === null) return rootIds.has(from);
+      if (routeNodes.has(from) && routeNodes.has(to)) return true;
+      return from === selectedId || to === selectedId;
+    };
+
     const next: Segment[] = [];
     for (const edge of graph.edges) {
       if (!visibleIds.has(edge.from) || !visibleIds.has(edge.to)) continue;
+      if (!relevant(edge.from, edge.to)) continue;
 
       const from = centreOf(edge.from);
       const to = centreOf(edge.to);
@@ -147,12 +163,19 @@ export function LayeredGraph({ selection }: { selection: Selection }) {
 
       const x1 = from.right;
       const x2 = to.left;
-      const mid = (x1 + x2) / 2;
+      const dy = Math.abs(to.y - from.y);
+
+      // Control points are pulled toward each endpoint in proportion to the
+      // vertical distance. A fixed midpoint makes a near-horizontal link bulge
+      // and a steep one swing out in a wide loop that crosses half the column —
+      // which is what makes a dense graph look like a plate of spaghetti.
+      const span = x2 - x1;
+      const lean = Math.min(span * 0.5, 40 + dy * 0.28);
 
       const segment: Segment = {
         from: edge.from,
         to: edge.to,
-        path: `M ${x1} ${from.y} C ${mid} ${from.y}, ${mid} ${to.y}, ${x2} ${to.y}`,
+        path: `M ${x1} ${from.y} C ${x1 + lean} ${from.y}, ${x2 - lean} ${to.y}, ${x2} ${to.y}`,
       };
       const step = routeSteps.get(edge.id);
       if (step !== undefined) segment.step = step;
@@ -161,7 +184,7 @@ export function LayeredGraph({ selection }: { selection: Selection }) {
     }
 
     setSegments(next);
-  }, [graph, visibleIds, why]);
+  }, [graph, visibleIds, why, selectedId]);
 
   return (
     <div className="layered" ref={stageRef}>
@@ -171,16 +194,29 @@ export function LayeredGraph({ selection }: { selection: Selection }) {
         height={canvasSize.height}
         width={canvasSize.width}
       >
-        {segments.map((segment) => (
-          <path
-            className="layered__wire"
-            d={segment.path}
-            data-on-route={segment.step !== undefined}
-            data-role={roleOf(segment.to)}
-            key={`${segment.from}->${segment.to}`}
-          />
-        ))}
+        {/* Off-route wires first, so the highlighted route is never drawn
+            underneath a link that has nothing to do with it. */}
+        {[...segments]
+          .sort(
+            (a, b) =>
+              Number(a.step !== undefined) - Number(b.step !== undefined),
+          )
+          .map((segment) => (
+            <path
+              className="layered__wire"
+              d={segment.path}
+              data-on-route={segment.step !== undefined}
+              data-role={roleOf(segment.to)}
+              key={`${segment.from}->${segment.to}`}
+            />
+          ))}
       </svg>
+
+      <p className="layered__note glass">
+        {selectedId === null
+          ? "Showing the project's direct dependencies. Select a package to trace its route."
+          : `Showing the route and everything touching the selection · ${segments.length} of ${graph.edges.length} links`}
+      </p>
 
       <div className="layered__columns">
         {columns.map((column) => (

@@ -2573,3 +2573,118 @@
 .detail-row__peer {
   max-width: none;
 }
+
+/* ---------- legend on the tab row ---------- */
+
+.tabs-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin-bottom: var(--space-2);
+  border-bottom: 1px solid var(--glass-border);
+}
+
+.tabs-row .tabs {
+  margin-bottom: 0;
+  border-bottom: 0;
+}
+
+.tabs__spacer {
+  flex: 1;
+}
+
+.legend-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0 0 var(--space-1);
+  list-style: none;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.legend-bar__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  white-space: nowrap;
+}
+
+/* A filled chip for node states, a drawn line for edge kinds — the swatch
+   mirrors the mark it stands for rather than being a generic square. */
+.legend-bar__swatch {
+  width: 10px;
+  height: 10px;
+  border: 1.5px solid var(--border-strong);
+  border-radius: 3px;
+}
+
+.legend-bar__swatch[data-kind="selected"] {
+  border-color: var(--selected-ring);
+  background: color-mix(in srgb, var(--selected) 40%, transparent);
+}
+
+.legend-bar__swatch[data-kind="dependency"] {
+  border-color: var(--dependency);
+}
+
+.legend-bar__swatch[data-kind="dependent"] {
+  border-color: var(--dependent);
+}
+
+.legend-bar__line {
+  width: 20px;
+  height: 0;
+  border-top: 2px solid var(--border-strong);
+}
+
+.legend-bar__line[data-kind="route"] {
+  border-top-style: dashed;
+  border-top-color: var(--selected-ring);
+}
+
+.legend-bar__line[data-kind="peer"] {
+  border-top-style: dashed;
+  border-top-color: var(--peer-dependency);
+}
+
+.legend-bar__line[data-kind="optional"] {
+  border-top-style: dotted;
+  border-top-color: var(--optional-dependency);
+}
+
+/* Off-route wires recede hard once a route is lit, so a dense graph does not
+   bury the answer under links that are not part of it. */
+.layered__wire {
+  opacity: 0.22;
+}
+
+.layered__wire[data-role="dependency"],
+.layered__wire[data-role="dependent"] {
+  opacity: 0.6;
+}
+
+.layered__wire[data-role="context"] {
+  opacity: 0.05;
+}
+
+.explorer__back {
+  align-self: flex-start;
+  margin-bottom: var(--space-3);
+}
+
+/* States plainly which links are drawn, so a hidden one is never a silent
+   omission — the reader should not have to wonder what is missing. */
+.layered__note {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  align-self: flex-start;
+  width: max-content;
+  margin: 0 0 var(--space-3);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-md);
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}

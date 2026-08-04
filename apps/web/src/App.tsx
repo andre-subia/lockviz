@@ -128,6 +128,16 @@ export function App() {
 
         {status.phase === "ready" && (
           <>
+            {question !== null && (
+              <button
+                className="question explorer__back"
+                onClick={() => setQuestion(null)}
+                type="button"
+              >
+                ← Back to the graph
+              </button>
+            )}
+
             {question === "export" ? (
               <ExportMenu graph={status.bundle.graph} />
             ) : question === "compare" ? (
