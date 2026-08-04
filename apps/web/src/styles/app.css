@@ -932,3 +932,79 @@
 .native__text {
   white-space: pre;
 }
+
+/* ---------- diff ---------- */
+
+.changes {
+  margin: 0 0 var(--space-5);
+  padding: 0;
+  list-style: none;
+}
+
+/* Each state carries a symbol as well as a colour, so + − → are readable in
+   greyscale and by a screen reader. */
+.change {
+  display: grid;
+  grid-template-columns: 1.5rem 1fr auto;
+  gap: var(--space-2);
+  align-items: baseline;
+  padding: var(--space-2) var(--space-3);
+  border-left: 3px solid var(--unchanged);
+  border-bottom: 1px solid var(--divider);
+  background: var(--surface);
+}
+
+.change[data-state="added"] {
+  border-left-color: var(--added);
+}
+
+.change[data-state="removed"] {
+  border-left-color: var(--removed);
+}
+
+.change[data-state="changed"] {
+  border-left-color: var(--changed);
+}
+
+.change__mark {
+  font-family: var(--font-mono);
+  font-size: var(--text-lg);
+  text-align: center;
+}
+
+.change[data-state="added"] .change__mark {
+  color: var(--added);
+}
+
+.change[data-state="removed"] .change__mark {
+  color: var(--removed);
+}
+
+.change[data-state="changed"] .change__mark {
+  color: var(--changed);
+}
+
+.change__summary {
+  font-size: var(--text-sm);
+}
+
+.change__reach {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+
+.intake__samples {
+  margin-top: var(--space-5);
+  text-align: center;
+}
+
+.intake__samples-label {
+  margin: 0 0 var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.intake__samples .report__questions {
+  justify-content: center;
+}

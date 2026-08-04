@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { type DroppedFile, DropZone } from "./components/DropZone";
+import { ExportMenu } from "./components/ExportMenu";
+import { DiffView } from "./views/DiffView";
 import { Explorer } from "./views/Explorer";
 import { type QuestionId, ReportCard } from "./views/ReportCard";
 import { AnalysisClient, type WorkerError } from "./worker/client";
@@ -125,17 +127,27 @@ export function App() {
             >
               ← Back to the report
             </button>
-            <Explorer
-              graph={status.bundle.graph}
-              sourceText={status.sourceText}
-              initialQuestion={
-                question === "who-depends"
-                  ? "impact"
-                  : question === "why-installed"
-                    ? "why"
-                    : "all"
-              }
-            />
+            {question === "export" ? (
+              <ExportMenu graph={status.bundle.graph} />
+            ) : question === "compare" ? (
+              <DiffView
+                baseline={status.bundle.graph}
+                // biome-ignore lint/style/noNonNullAssertion: the client is created before first render
+                client={clientRef.current!}
+              />
+            ) : (
+              <Explorer
+                graph={status.bundle.graph}
+                sourceText={status.sourceText}
+                initialQuestion={
+                  question === "who-depends"
+                    ? "impact"
+                    : question === "why-installed"
+                      ? "why"
+                      : "all"
+                }
+              />
+            )}
           </>
         )}
       </main>
@@ -147,7 +159,28 @@ export function App() {
   );
 }
 
+/** Bundled so a first-time visitor can see the tool work without finding a
+ * lockfile of their own. Fetched from the app's own origin, never uploaded. */
+const SAMPLES: { label: string; path: string; filename: string }[] = [
+  {
+    label: "npm — duplicate lodash versions",
+    path: "samples/demo-app.package-lock.json",
+    filename: "package-lock.json",
+  },
+  {
+    label: "pnpm — one package, two peer contexts",
+    path: "samples/peer-contexts.pnpm-lock.yaml",
+    filename: "pnpm-lock.yaml",
+  },
+];
+
 function Intake({ onFile }: { onFile: (file: DroppedFile) => void }) {
+  const loadSample = async (sample: (typeof SAMPLES)[number]) => {
+    const response = await fetch(`${import.meta.env.BASE_URL}${sample.path}`);
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    onFile({ name: sample.filename, size: bytes.byteLength, bytes });
+  };
+
   return (
     <section className="intake">
       <div className="intake__lede">
@@ -167,6 +200,22 @@ function Intake({ onFile }: { onFile: (file: DroppedFile) => void }) {
         <span aria-hidden="true">🔒</span>
         Everything runs in your browser. Your lockfile is never uploaded.
       </p>
+
+      <div className="intake__samples">
+        <p className="intake__samples-label">Or try a sample:</p>
+        <div className="report__questions">
+          {SAMPLES.map((sample) => (
+            <button
+              className="question"
+              key={sample.path}
+              onClick={() => void loadSample(sample)}
+              type="button"
+            >
+              {sample.label}
+            </button>
+          ))}
+        </div>
+      </div>
     </section>
   );
 }

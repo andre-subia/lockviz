@@ -18,7 +18,8 @@ export type QuestionId =
   | "non-registry"
   | "peers"
   | "compare"
-  | "evidence";
+  | "evidence"
+  | "export";
 
 /**
  * The first screen after a file is dropped.
@@ -186,6 +187,11 @@ export function ReportCard({ bundle, onAskQuestion }: ReportCardProps) {
         <QuestionButton
           id="compare"
           label="What changed against another lockfile?"
+          onAsk={onAskQuestion}
+        />
+        <QuestionButton
+          id="export"
+          label="Export this graph"
           onAsk={onAskQuestion}
         />
       </div>
