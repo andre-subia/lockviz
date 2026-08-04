@@ -73,12 +73,6 @@ pnpm build
 ## Documentation
 
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — pipeline and adapter contracts
-- [`docs/DATA-MODEL.md`](docs/DATA-MODEL.md) — canonical model and instance identity
-- [`docs/DETECTION.md`](docs/DETECTION.md) — format detection and confidence
-- [`docs/EVIDENCE.md`](docs/EVIDENCE.md) — evidence levels and derivation rules
-- [`docs/CAPABILITIES.md`](docs/CAPABILITIES.md) — what each parser can recover
-- [`docs/VISUAL-GRAMMAR.md`](docs/VISUAL-GRAMMAR.md) — visual encoding rules
-- [`docs/ACCESSIBILITY.md`](docs/ACCESSIBILITY.md) · [`docs/PERFORMANCE.md`](docs/PERFORMANCE.md) · [`docs/SECURITY.md`](docs/SECURITY.md)
 - [`docs/ROADMAP.md`](docs/ROADMAP.md) — what is deliberately not built yet
 
 ## License
