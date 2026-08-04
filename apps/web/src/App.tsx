@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { type DroppedFile, DropZone } from "./components/DropZone";
 import { ExportMenu } from "./components/ExportMenu";
-import { ThemeToggle } from "./components/ThemeToggle";
 import { DiffView } from "./views/DiffView";
 import { Explorer } from "./views/Explorer";
 import { type QuestionId, ReportCard } from "./views/ReportCard";
@@ -69,7 +68,6 @@ export function App() {
         <h1 className="app__wordmark">Lockviz</h1>
         <p className="app__tagline">dependency graph debugger</p>
         <div className="app__header-spacer" />
-        <ThemeToggle />
         {status.phase === "ready" && (
           <button
             aria-expanded={showReport}

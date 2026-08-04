@@ -2357,84 +2357,10 @@
   background: color-mix(in srgb, var(--selected) 12%, var(--surface));
 }
 
-/* ---------- light mode refinements ---------- */
-
 /* On white, glass is a card: a solid surface with a real border and a soft
    shadow. Backdrop blur over a light page just muddies the text behind it. */
-:root[data-theme="light"] .glass,
-:root[data-theme="light"] .layered,
-:root[data-theme="light"] .radial,
-:root[data-theme="light"] .rail {
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-  background: var(--surface);
-  box-shadow: var(--glass-shadow);
-}
-
-:root[data-theme="light"] .app__header {
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-  background: var(--surface);
-}
-
 /* The dark theme's faint blue wash is wrong on a light page — it reads as a
    printing defect rather than as depth. */
-:root[data-theme="light"] body::before {
-  background: var(--background);
-}
-
-:root[data-theme="light"] .chip-node {
-  border-color: var(--border);
-  background: var(--surface);
-  box-shadow: 0 1px 2px rgba(15, 18, 30, 0.05);
-}
-
-:root[data-theme="light"] .chip-node[data-selected="true"] {
-  background: linear-gradient(
-    90deg,
-    color-mix(in srgb, var(--selected) 12%, #fff),
-    #fff 70%
-  );
-  box-shadow:
-    0 0 0 1px var(--selected),
-    0 4px 14px -4px color-mix(in srgb, var(--selected) 45%, transparent);
-}
-
-:root[data-theme="light"] .layered__wire {
-  opacity: 0.5;
-}
-
-:root[data-theme="light"] .layered__wire[data-role="context"] {
-  opacity: 0.18;
-}
-
-:root[data-theme="light"] .step__number,
-:root[data-theme="light"] .chip-node__step {
-  color: #fff;
-}
-
-@media (prefers-color-scheme: light) {
-  :root:not([data-theme="dark"]) .glass,
-  :root:not([data-theme="dark"]) .layered,
-  :root:not([data-theme="dark"]) .radial,
-  :root:not([data-theme="dark"]) .rail,
-  :root:not([data-theme="dark"]) .app__header {
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-    background: var(--surface);
-  }
-
-  :root:not([data-theme="dark"]) body::before {
-    background: var(--background);
-  }
-
-  :root:not([data-theme="dark"]) .chip-node {
-    border-color: var(--border);
-    background: var(--surface);
-    box-shadow: 0 1px 2px rgba(15, 18, 30, 0.05);
-  }
-}
-
 /* ---------- the rail owns the search and the full list ---------- */
 
 .rail {
@@ -2477,10 +2403,6 @@
 
 /* The section heading is sticky, so it needs an opaque backing or the rows
    scrolling under it show through. */
-:root[data-theme="light"] .rail__heading {
-  background: var(--surface);
-}
-
 /* ---------- motion and polish ---------- */
 
 /* A sticky header over a translucent surface lets the rows scroll through it.
@@ -2490,25 +2412,11 @@
   box-shadow: 0 1px 0 var(--border);
 }
 
-:root[data-theme="light"] .detail-table thead th {
-  background: var(--surface);
-}
-
-@media (prefers-color-scheme: light) {
-  :root:not([data-theme="dark"]) .detail-table thead th {
-    background: var(--surface);
-  }
-}
-
 .detail-table caption {
   position: sticky;
   top: 0;
   z-index: 2;
   background: var(--surface-solid);
-}
-
-:root[data-theme="light"] .detail-table caption {
-  background: var(--surface);
 }
 
 /* Panels fade and settle when the tab changes, so a switch reads as a move
@@ -2609,4 +2517,59 @@
     background-color 160ms ease,
     border-color 160ms ease,
     scale 90ms ease;
+}
+
+/* ---------- table columns ---------- */
+
+/* `table-layout: fixed` makes the colgroup authoritative. Without it the
+   browser sizes columns from content, and a virtualized row — which is
+   absolutely positioned and outside that calculation — lines up with nothing. */
+.detail-table {
+  table-layout: fixed;
+  min-width: 85rem;
+}
+
+/* Virtualized rows are flex, so each cell needs the same width the colgroup
+   gives the header. The order matches COLUMNS in DetailTable.tsx. */
+.detail-row > *:nth-child(1) {
+  width: 24rem;
+}
+.detail-row > *:nth-child(2) {
+  width: 8rem;
+}
+.detail-row > *:nth-child(3) {
+  width: 7rem;
+}
+.detail-row > *:nth-child(4) {
+  width: 16rem;
+}
+.detail-row > *:nth-child(5) {
+  width: 9rem;
+}
+.detail-row > *:nth-child(6) {
+  width: 8rem;
+}
+.detail-row > *:nth-child(7) {
+  width: 8rem;
+}
+.detail-row > *:nth-child(8) {
+  width: 5rem;
+}
+
+.detail-row > * {
+  flex: 0 0 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The name is the column people scan; it gets room to breathe and wraps rather
+   than truncating mid-scope. */
+.detail-row__name {
+  white-space: normal;
+  word-break: break-word;
+  line-height: 1.25;
+}
+
+.detail-row__peer {
+  max-width: none;
 }
