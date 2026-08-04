@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { GitHubIcon, LogoMark } from "./components/Brand";
 import { type DroppedFile, DropZone } from "./components/DropZone";
 import { ExportMenu } from "./components/ExportMenu";
+import { StatStrip } from "./components/StatStrip";
 import { DiffView } from "./views/DiffView";
 import { Explorer } from "./views/Explorer";
 import { type QuestionId, ReportCard } from "./views/ReportCard";
@@ -65,8 +67,13 @@ export function App() {
   return (
     <div className="app">
       <header className="app__header">
-        <h1 className="app__wordmark">Lockviz</h1>
+        <div className="brand">
+          <LogoMark />
+          <h1 className="app__wordmark">Lockviz</h1>
+        </div>
         <p className="app__tagline">dependency graph explorer</p>
+
+        {status.phase === "ready" && <StatStrip bundle={status.bundle} />}
         <div className="app__header-spacer" />
         {status.phase === "ready" && (
           <button
@@ -93,7 +100,10 @@ export function App() {
         <a
           className="app__repo-link"
           href="https://github.com/andre-subia/lockviz"
+          rel="noreferrer"
+          target="_blank"
         >
+          <GitHubIcon />
           GitHub
         </a>
       </header>
