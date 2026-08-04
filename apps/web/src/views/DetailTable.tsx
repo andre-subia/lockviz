@@ -1,6 +1,6 @@
 import type { EvidenceLevel, PackageInstance } from "@lockviz/core";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Selection } from "../state/selection.js";
 
 type SortKey = "name" | "version" | "source" | "dependents" | "dependencies";
@@ -27,15 +27,60 @@ const ROW_HEIGHT = 40;
  * table someone is scanning for a specific package.
  */
 const COLUMNS = [
-  { key: "name", label: "Package", width: "24rem" },
-  { key: "version", label: "Version", width: "8rem" },
-  { key: "source", label: "Source", width: "7rem" },
-  { key: "peer", label: "Peer context", width: "16rem" },
-  { key: "dependents", label: "Depended on by", width: "9rem" },
-  { key: "dependencies", label: "Depends on", width: "8rem" },
-  { key: "evidence", label: "Evidence", width: "8rem" },
-  { key: "line", label: "Line", width: "5rem" },
-] as const;
+  { key: "name", label: "Package", width: "24rem", align: "start" },
+  { key: "version", label: "Version", width: "8rem", align: "start" },
+  { key: "source", label: "Source", width: "7rem", align: "start" },
+  { key: "peer", label: "Peer context", width: "16rem", align: "start" },
+  { key: "dependents", label: "Depended on by", width: "9rem", align: "end" },
+  { key: "dependencies", label: "Depends on", width: "8rem", align: "end" },
+  { key: "evidence", label: "Evidence", width: "8rem", align: "start" },
+  { key: "line", label: "Line", width: "5rem", align: "end" },
+] as const satisfies readonly {
+  key: string;
+  label: string;
+  width: string;
+  /* Declared beside the width so a column cannot end up with its header on one
+     side and its values on the other. The table draws no vertical rules, so
+     that misalignment is the only thing tying a cell to its heading. */
+  align: "start" | "end";
+}[];
+/**
+ * Widen the name column so the table fills its panel.
+ *
+ * The width has to be one number both layout models are handed verbatim. The
+ * header sizes itself from the colgroup and a virtualized row from flexbox, and
+ * anything either is left to work out for itself — an `auto` column, spare space
+ * to distribute — they work out differently, which puts every heading over the
+ * wrong column. So: measure once, give the same pixels to both.
+ */
+function useNameWidth(scrollRef: React.RefObject<HTMLDivElement | null>) {
+  const [width, setWidth] = useState<number | null>(null);
+
+  useEffect(() => {
+    const element = scrollRef.current;
+    if (element === null || typeof ResizeObserver === "undefined") return;
+
+    const measure = () => {
+      const rem = Number.parseFloat(
+        getComputedStyle(document.documentElement).fontSize,
+      );
+      const declared = COLUMNS.map((column) => Number.parseFloat(column.width));
+      const others = declared.slice(1).reduce((sum, value) => sum + value, 0);
+      const own = declared[0] ?? 0;
+      // `clientWidth` excludes the scrollbar; the bounding box would not, and
+      // the table would sit a scrollbar's width too wide and never settle.
+      setWidth(Math.max(own * rem, element.clientWidth - others * rem));
+    };
+
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [scrollRef]);
+
+  return width;
+}
+
 /** Below this, virtualization costs more than it saves and breaks find-in-page. */
 const VIRTUALIZE_ABOVE = 200;
 
@@ -90,6 +135,10 @@ export function DetailTable({
     });
   }, [graph, filterIds, sortKey, ascending]);
 
+  const nameWidth = useNameWidth(scrollRef);
+  const nameStyle =
+    nameWidth === null ? undefined : { width: `${nameWidth}px` };
+
   const virtualize = rows.length > VIRTUALIZE_ABOVE;
 
   const virtualizer = useVirtualizer({
@@ -123,7 +172,12 @@ export function DetailTable({
         <table className="detail-table">
           <colgroup>
             {COLUMNS.map((column) => (
-              <col key={column.key} style={{ width: column.width }} />
+              <col
+                key={column.key}
+                style={
+                  column.key === "name" ? nameStyle : { width: column.width }
+                }
+              />
             ))}
           </colgroup>
           <caption>
@@ -134,46 +188,24 @@ export function DetailTable({
           </caption>
           <thead>
             <tr>
-              <SortHeader
-                ascending={ascending}
-                current={sortKey}
-                label="Package"
-                onSort={toggleSort}
-                sortKey="name"
-              />
-              <SortHeader
-                ascending={ascending}
-                current={sortKey}
-                label="Version"
-                onSort={toggleSort}
-                sortKey="version"
-              />
-              <SortHeader
-                ascending={ascending}
-                current={sortKey}
-                label="Source"
-                onSort={toggleSort}
-                sortKey="source"
-              />
-              <th scope="col">Peer context</th>
-              <SortHeader
-                ascending={ascending}
-                current={sortKey}
-                label="Depended on by"
-                numeric
-                onSort={toggleSort}
-                sortKey="dependents"
-              />
-              <SortHeader
-                ascending={ascending}
-                current={sortKey}
-                label="Depends on"
-                numeric
-                onSort={toggleSort}
-                sortKey="dependencies"
-              />
-              <th scope="col">Evidence</th>
-              <th scope="col">Line</th>
+              {COLUMNS.map((column) => {
+                const sortable = SORTABLE[column.key];
+                return sortable ? (
+                  <SortHeader
+                    align={column.align}
+                    ascending={ascending}
+                    current={sortKey}
+                    key={column.key}
+                    label={column.label}
+                    onSort={toggleSort}
+                    sortKey={sortable}
+                  />
+                ) : (
+                  <th data-align={column.align} key={column.key} scope="col">
+                    {column.label}
+                  </th>
+                );
+              })}
             </tr>
           </thead>
           <tbody
@@ -214,7 +246,7 @@ export function DetailTable({
                 }
                 tabIndex={0}
               >
-                <th className="detail-row__name" scope="row">
+                <th className="detail-row__name" scope="row" style={nameStyle}>
                   {node.name}
                   {node.isRoot && (
                     <span className="detail-row__badge" title="Project root">
@@ -250,18 +282,27 @@ export function DetailTable({
   );
 }
 
+/** Which columns can be sorted, and by what. */
+const SORTABLE: Partial<Record<(typeof COLUMNS)[number]["key"], SortKey>> = {
+  name: "name",
+  version: "version",
+  source: "source",
+  dependents: "dependents",
+  dependencies: "dependencies",
+};
+
 function SortHeader({
+  align,
   ascending,
   current,
   label,
-  numeric = false,
   onSort,
   sortKey,
 }: {
+  align: "start" | "end";
   ascending: boolean;
   current: SortKey;
   label: string;
-  numeric?: boolean;
   onSort: (key: SortKey) => void;
   sortKey: SortKey;
 }) {
@@ -269,7 +310,7 @@ function SortHeader({
   return (
     <th
       aria-sort={active ? (ascending ? "ascending" : "descending") : "none"}
-      data-numeric={numeric}
+      data-align={align}
       scope="col"
     >
       <button

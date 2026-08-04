@@ -800,11 +800,14 @@
   text-align: left;
 }
 
+/* Padding lives on the heading, not on the sort button inside it, so headings
+   that cannot be sorted are inset exactly like the ones that can — and like the
+   cells below them. */
 .detail-table thead th {
   position: sticky;
   top: 0;
   z-index: 1;
-  padding: 0;
+  padding: var(--space-2) var(--space-3);
   border-bottom: 1px solid var(--border);
   background: var(--surface);
   color: var(--text-muted);
@@ -812,13 +815,9 @@
   text-align: left;
 }
 
-.detail-table th[data-numeric="true"] {
-  text-align: right;
-}
-
 .detail-table__sort {
   width: 100%;
-  padding: var(--space-2) var(--space-3);
+  padding: 0;
   border: 0;
   background: none;
   color: inherit;
@@ -868,7 +867,6 @@
 }
 
 .detail-row__number {
-  text-align: right;
   font-variant-numeric: tabular-nums;
 }
 
@@ -2526,7 +2524,6 @@
    absolutely positioned and outside that calculation — lines up with nothing. */
 .detail-table {
   table-layout: fixed;
-  min-width: 85rem;
 }
 
 /* Virtualized rows are flex, so each cell needs the same width the colgroup
@@ -2922,4 +2919,48 @@
    the other side. */
 .layered__wire {
   stroke-linecap: round;
+}
+
+/* ---------- column alignment ---------- */
+
+/*
+ * Header and cell take their alignment from the same column declaration in
+ * DetailTable.tsx, applied here by position. The table draws no vertical rules,
+ * so a heading sitting on the opposite side from its values is the difference
+ * between a table you can read down and eight columns of loose text.
+ *
+ * The nth-child list must match the COLUMNS array order.
+ */
+.detail-table th[data-align="start"],
+.detail-table th[data-align="start"] .detail-table__sort {
+  text-align: left;
+}
+
+.detail-table th[data-align="end"],
+.detail-table th[data-align="end"] .detail-table__sort {
+  text-align: right;
+}
+
+/* Columns 5, 6 and 8 are the numeric ones — see COLUMNS. */
+.detail-row > *:nth-child(5),
+.detail-row > *:nth-child(6),
+.detail-row > *:nth-child(8) {
+  text-align: right;
+}
+
+/* The table is exactly as wide as its columns and never stretches.
+ *
+ * Stretching is what pulled the header off the rows: a virtualized row is
+ * absolutely positioned inside a `display: block` tbody, so it sizes itself from
+ * flexbox while the header sizes itself from the colgroup. Give those two models
+ * slack to distribute and they distribute it differently — here it was 316px, all
+ * of it landing on the first column, which put every heading from `Version`
+ * rightwards over the wrong values. With no slack there is nothing to disagree
+ * about.
+ */
+.detail-table {
+  /* Sized from its columns, never stretched. The name column is widened in
+     JavaScript to fill the panel — see `useNameWidth`. */
+  width: max-content;
+  min-width: 85rem;
 }
