@@ -1,5 +1,4 @@
 {
-  "//": "Tests read files from disk to check the palette, so they need Node's APIs. The shipped app (tsconfig.json) deliberately does not.",
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "lib": ["ES2022", "DOM", "DOM.Iterable", "WebWorker"],
@@ -9,6 +8,16 @@
     "outDir": "./dist-test",
     "noEmit": false
   },
-  "include": ["src/**/*.test.ts", "src/**/*.test.tsx"],
-  "references": [{ "path": "./tsconfig.json" }]
+  "include": [
+    "src/**/*.test.ts",
+    "src/**/*.test.tsx",
+    "src/testing/**/*.ts",
+    "src/testing/**/*.d.ts"
+  ],
+  "references": [
+    {
+      "path": "./tsconfig.json"
+    }
+  ],
+  "//": "Tests read files from disk to check the palette, so they need Node's APIs. The shipped app (tsconfig.json) deliberately does not."
 }
