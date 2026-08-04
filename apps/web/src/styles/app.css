@@ -765,15 +765,23 @@
 
 /* ---------- detail table ---------- */
 
+/* The table is the panel's content, not a widget inside it: it should use the
+   height it has rather than stopping at an arbitrary 32rem and leaving the rest
+   of the screen empty. */
 .table-wrap {
-  margin-bottom: var(--space-5);
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  margin-bottom: 0;
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   overflow: hidden;
 }
 
 .table-scroll {
-  max-height: 32rem;
+  flex: 1;
+  min-height: 0;
   overflow: auto;
 }
 
@@ -1142,7 +1150,7 @@
 }
 
 .path-graph {
-  height: 78px;
+  height: 108px;
 }
 
 .path-graph__box {
@@ -2425,4 +2433,50 @@
     background: var(--surface);
     box-shadow: 0 1px 2px rgba(15, 18, 30, 0.05);
   }
+}
+
+/* ---------- the rail owns the search and the full list ---------- */
+
+.rail {
+  /* The rail scrolls internally; the search box and the footer stay put so a
+     long list never pushes them out of reach. */
+  overflow: hidden;
+  padding: var(--space-3);
+}
+
+.rail__search {
+  flex: 0 0 auto;
+  margin-bottom: var(--space-3);
+}
+
+.rail__scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  /* Room for the focus ring and the selected row's glow, which would otherwise
+     be clipped against the scroll edge. */
+  padding: 2px;
+  margin: -2px;
+}
+
+.rail__facts {
+  flex: 0 0 auto;
+}
+
+.rail__section {
+  margin-bottom: var(--space-4);
+}
+
+.rail__heading {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: var(--space-1) 0;
+  background: var(--surface-solid);
+}
+
+/* The section heading is sticky, so it needs an opaque backing or the rows
+   scrolling under it show through. */
+:root[data-theme="light"] .rail__heading {
+  background: var(--surface);
 }

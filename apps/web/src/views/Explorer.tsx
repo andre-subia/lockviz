@@ -1,6 +1,6 @@
 import type { NormalizedDependencyGraph } from "@lockviz/core";
-import { useId, useMemo, useState } from "react";
-import { searchPackages, useSelection } from "../state/selection.js";
+import { useState } from "react";
+import { useSelection } from "../state/selection.js";
 import { LayeredGraph } from "../viz/LayeredGraph.js";
 import { RadialGraph } from "../viz/RadialGraph.js";
 import { DetailTable } from "./DetailTable.js";
@@ -30,14 +30,7 @@ export function Explorer({
   initialQuestion?: Tab;
 }) {
   const selection = useSelection(source);
-  const [query, setQuery] = useState("");
   const [tab, setTab] = useState<Tab>(initialQuestion ?? "graph");
-  const searchId = useId();
-
-  const results = useMemo(
-    () => searchPackages(selection.graph, query),
-    [selection.graph, query],
-  );
 
   const selectedNode =
     selection.selectedId === null
@@ -46,60 +39,12 @@ export function Explorer({
 
   return (
     <section className="explorer">
-      <div className="explorer__toolbar">
-        <div className="search">
-          <label className="search__label" htmlFor={searchId}>
-            Find a package
-          </label>
-          <input
-            autoComplete="off"
-            className="search__input"
-            id={searchId}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="lodash, @types/node, 4.17…"
-            type="search"
-            value={query}
-          />
-          <p aria-live="polite" className="search__count">
-            {query.trim() === ""
-              ? `${selection.graph.nodeCount} instances`
-              : `${results.length} match${results.length === 1 ? "" : "es"}`}
-          </p>
-        </div>
-
-        {selection.canGoBack && (
+      {selection.canGoBack && (
+        <div className="explorer__toolbar">
           <button className="question" onClick={selection.goBack} type="button">
             ← Back to previous package
           </button>
-        )}
-      </div>
-
-      {query.trim() !== "" && results.length > 0 && (
-        <ul className="search__results glass">
-          {results.slice(0, 12).map((node) => (
-            <li key={node.id}>
-              <button
-                className="search__result"
-                data-role={selection.roleOf(node.id)}
-                onClick={() => {
-                  selection.select(node.id);
-                  setTab("why");
-                }}
-                type="button"
-              >
-                <span className="search__result-name">{node.name}</span>
-                <span className="search__result-version">
-                  {node.version ?? "no version"}
-                </span>
-                {node.peerContext && (
-                  <span className="search__result-peer">
-                    built against {node.peerContext}
-                  </span>
-                )}
-              </button>
-            </li>
-          ))}
-        </ul>
+        </div>
       )}
 
       <div className="tabs" role="tablist">

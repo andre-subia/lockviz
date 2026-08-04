@@ -1,5 +1,7 @@
 import type { PackageInstance } from "@lockviz/core";
+import { useId, useMemo, useState } from "react";
 import type { Selection } from "../state/selection.js";
+import { searchPackages } from "../state/selection.js";
 
 interface Entry {
   id: string;
@@ -24,101 +26,144 @@ function describeSpread(instances: readonly PackageInstance[]): string {
 }
 
 /**
- * The left rail: places worth starting from, each opening its own route.
+ * The left rail: every package, searchable, with each one's route inline.
  *
- * The steps expand **underneath the row that was selected**, indented, rather
- * than in a separate section further down. With a long list the reader would
- * otherwise click near the top and have the answer appear off-screen at the
- * bottom, with no visible connection between the two.
+ * The list is the index of the whole lockfile rather than a handful of
+ * shortcuts — a reader looking for a specific package should find it here
+ * instead of hunting through the columns. Ordering puts the entry points first,
+ * then whatever the most packages depend on, because "what does everything rely
+ * on" is the next question after "where do I start".
  *
- * On the left rather than the right because the graph reads left-to-right from
- * the root: the explanation sits where the route begins.
+ * Steps expand **underneath the row that was selected**, indented. With a long
+ * list the reader would otherwise click near the top and have the answer appear
+ * off-screen at the bottom, with no visible connection between the two.
  */
 export function RoutePanel({ selection }: { selection: Selection }) {
-  const { graph, why, impact, selectedId, select } = selection;
+  const { graph, why, impact, selectedId } = selection;
+  const [query, setQuery] = useState("");
+  const searchId = useId();
 
-  const roots: Entry[] = graph.roots
-    .map((id) => graph.node(id))
-    .filter((node) => node !== undefined)
-    .map((node) => ({
-      id: node.id,
-      title: node.name,
-      note: `project root · ${graph.fanOut(node.id)} direct dependencies`,
-    }));
-
-  const duplicates: Entry[] = graph
-    .packageNames()
-    .map((name) => graph.instancesOf(name))
-    .filter((instances) => instances.length > 1)
-    .slice(0, 8)
-    .flatMap((instances) => {
-      const first = instances[0];
-      return first
-        ? [{ id: first.id, title: first.name, note: describeSpread(instances) }]
-        : [];
-    });
-
-  // The selection may be neither a root nor a duplicate — it was clicked in the
-  // graph. It still needs a row of its own to hang its steps from, or the
-  // answer would have nowhere to appear.
   const selected = selectedId === null ? null : graph.node(selectedId);
-  const listed = new Set([...roots, ...duplicates].map((entry) => entry.id));
-  const picked: Entry[] =
-    selected && !listed.has(selected.id)
-      ? [
-          {
-            id: selected.id,
-            title: selected.name,
-            note: `${selected.version ?? "no version"} · selected in the graph`,
-          },
-        ]
-      : [];
 
-  const sections = [
-    { heading: "Selected", entries: picked },
-    { heading: "Start here", entries: roots },
-    { heading: "Installed more than once", entries: duplicates },
-  ].filter((section) => section.entries.length > 0);
+  const groups = useMemo(() => {
+    const trimmed = query.trim();
+
+    if (trimmed !== "") {
+      const matches = searchPackages(graph, trimmed, 200);
+      return [
+        {
+          heading: `${matches.length} match${matches.length === 1 ? "" : "es"}`,
+          entries: matches.map(toEntry(graph)),
+        },
+      ];
+    }
+
+    const rootIds = new Set(graph.roots);
+
+    const roots = graph.roots
+      .map((id) => graph.node(id))
+      .filter((node) => node !== undefined)
+      .map((node) => ({
+        id: node.id,
+        title: node.name,
+        note: `project root · ${graph.fanOut(node.id)} direct dependencies`,
+      }));
+
+    const duplicates = graph
+      .packageNames()
+      .map((name) => graph.instancesOf(name))
+      .filter((instances) => instances.length > 1)
+      .flatMap((instances) => {
+        const first = instances[0];
+        return first
+          ? [
+              {
+                id: first.id,
+                title: first.name,
+                note: describeSpread(instances),
+              },
+            ]
+          : [];
+      });
+
+    const duplicateIds = new Set(duplicates.map((entry) => entry.id));
+
+    // Everything else, most depended-on first: the packages the project leans
+    // on hardest are the ones worth seeing without scrolling.
+    const rest = graph.nodes
+      .filter((node) => !rootIds.has(node.id) && !duplicateIds.has(node.id))
+      .sort(
+        (a, b) =>
+          graph.fanIn(b.id) - graph.fanIn(a.id) || a.name.localeCompare(b.name),
+      )
+      .map(toEntry(graph));
+
+    return [
+      { heading: "Start here", entries: roots },
+      { heading: "Installed more than once", entries: duplicates },
+      { heading: "Every package", entries: rest },
+    ].filter((group) => group.entries.length > 0);
+  }, [graph, query]);
+
+  const visible = new Set(
+    groups.flatMap((group) => group.entries.map((entry) => entry.id)),
+  );
 
   return (
     <aside aria-label="Packages and routes" className="rail glass">
-      {sections.map((section) => (
-        <section className="rail__section" key={section.heading}>
-          <h2 className="rail__heading">{section.heading}</h2>
-
-          {section.entries.map((entry) => {
-            const active = entry.id === selectedId;
-            return (
-              <div className="rail__entry" key={entry.id}>
-                <button
-                  aria-expanded={active}
-                  className="rail__item"
-                  data-active={active}
-                  onClick={() => select(active ? null : entry.id)}
-                  type="button"
-                >
-                  <span className="rail__item-title">{entry.title}</span>
-                  <span className="rail__item-note">{entry.note}</span>
-                </button>
-
-                {active && <RouteSteps selection={selection} />}
-              </div>
-            );
-          })}
-        </section>
-      ))}
-
-      {selected && why && why.paths.length === 0 && (
-        <p className="rail__empty">
-          No route from a declared root reaches this package.
+      <div className="rail__search">
+        <label className="sr-only" htmlFor={searchId}>
+          Find a package
+        </label>
+        <input
+          autoComplete="off"
+          className="search__input"
+          id={searchId}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder={`Search ${graph.nodeCount} packages…`}
+          type="search"
+          value={query}
+        />
+        {/* Filtering is silent to a screen reader unless the result count is
+            announced: the list simply changes underneath them. */}
+        <p aria-live="polite" className="sr-only">
+          {query.trim() === ""
+            ? `${graph.nodeCount} packages`
+            : `${groups[0]?.entries.length ?? 0} packages match ${query}`}
         </p>
-      )}
+      </div>
 
-      {!selected && (
-        <p className="rail__empty">
-          Pick a package to trace its route from the project root.
-        </p>
-      )}
+      <div className="rail__scroll">
+        {/* A selection made in the graph may fall outside the current filter.
+            Pinning it keeps its steps reachable instead of vanishing the moment
+            the reader types. */}
+        {selected && !visible.has(selected.id) && (
+          <section className="rail__section">
+            <h2 className="rail__heading">Selected</h2>
+            <RailRow
+              entry={{
+                id: selected.id,
+                title: selected.name,
+                note: `${selected.version ?? "no version"} · selected in the graph`,
+              }}
+              selection={selection}
+            />
+          </section>
+        )}
+
+        {groups.map((group) => (
+          <section className="rail__section" key={group.heading}>
+            <h2 className="rail__heading">{group.heading}</h2>
+            {group.entries.map((entry) => (
+              <RailRow entry={entry} key={entry.id} selection={selection} />
+            ))}
+          </section>
+        ))}
+
+        {groups.length === 0 && (
+          <p className="rail__empty">Nothing matches “{query}”.</p>
+        )}
+      </div>
 
       {selected && impact && (
         <div className="rail__facts">
@@ -129,7 +174,45 @@ export function RoutePanel({ selection }: { selection: Selection }) {
           </p>
         </div>
       )}
+
+      {selected && why && why.paths.length === 0 && (
+        <p className="rail__empty">
+          No route from a declared root reaches this package.
+        </p>
+      )}
     </aside>
+  );
+}
+
+function toEntry(graph: Selection["graph"]) {
+  return (node: PackageInstance): Entry => {
+    const dependents = graph.fanIn(node.id);
+    return {
+      id: node.id,
+      title: node.name,
+      note: `${node.version ?? "no version"} · ${dependents} dependent${dependents === 1 ? "" : "s"}`,
+    };
+  };
+}
+
+function RailRow({ entry, selection }: { entry: Entry; selection: Selection }) {
+  const active = entry.id === selection.selectedId;
+
+  return (
+    <div className="rail__entry">
+      <button
+        aria-expanded={active}
+        className="rail__item"
+        data-active={active}
+        onClick={() => selection.select(active ? null : entry.id)}
+        type="button"
+      >
+        <span className="rail__item-title">{entry.title}</span>
+        <span className="rail__item-note">{entry.note}</span>
+      </button>
+
+      {active && <RouteSteps selection={selection} />}
+    </div>
   );
 }
 
