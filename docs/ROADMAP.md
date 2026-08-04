@@ -8,17 +8,22 @@ trustworthy.
 The deterministic foundation plus enough UI to be useful.
 
 - [x] pnpm workspace, CI, GitHub Pages deploy
-- [ ] Canonical model with evidence levels and deterministic instance ids
-- [ ] Content-based format detection with a confidence score
-- [ ] Adapters: npm (v1/v2/v3), pnpm (v5/v6/v9), Yarn Classic, Yarn Berry, `bun.lock`
-- [ ] `bun.lockb` detected and explained, never guessed at
-- [ ] Consistency validator, including a report of unrecognized sections
-- [ ] Graph engine and structural analysis
-- [ ] Why Installed, Impact View, Dependency Lanes, Detail Table
-- [ ] Native lockfile view with the exact source range
-- [ ] Semantic diff between two lockfiles
-- [ ] Canonical JSON export with provenance and source hashes
-- [ ] Full keyboard navigation and a textual equivalent for every view
+- [x] Canonical model with evidence levels and deterministic instance ids
+- [x] Content-based format detection with a confidence score
+- [x] Adapters: npm (v1/v2/v3), pnpm (v5/v6/v9), Yarn Classic, Yarn Berry, `bun.lock`
+- [x] `bun.lockb` detected and explained, never guessed at
+- [x] Consistency validator, including a report of unrecognized sections
+- [x] Graph engine and structural analysis
+- [x] Why Installed, Impact View, Detail Table
+- [x] Native lockfile view with the exact source range
+- [x] Semantic diff between two lockfiles
+- [x] Canonical JSON, CycloneDX, GraphML and CSV export with provenance
+- [x] Keyboard reachable, with a synchronized accessible table for every view
+- [ ] **Dependency Lanes** — the canvas timeline view. Deferred: the report
+      card, Why Installed and Impact answer the MVP's questions without it, and
+      it is the largest remaining piece of work.
+- [ ] Optional `package.json` intake, which would resolve most of what Yarn
+      Classic currently reports as `unknown`
 
 ## v0.2 — interoperability
 

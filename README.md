@@ -59,6 +59,25 @@ Every parser declares what it can and cannot recover, and the app shows you that
 
 `core` is the product; the web app is one consumer of it. A CLI and a GitHub Action can be built on the same package without rewriting anything.
 
+## What it does today
+
+Drop a lockfile and you get:
+
+- **A report card**, not a graph — counts, a capability matrix stating what the
+  format records, and the findings worth knowing.
+- **Why installed** — every route from a project root to a package, shortest
+  first, with the evidence and the limitations attached.
+- **What depends on it** — the reverse: direct and transitive dependents, the
+  roots and workspaces an upgrade would touch.
+- **In the lockfile** — the exact lines a package came from, so any claim can be
+  checked against the file.
+- **What changed** — a semantic diff against a second lockfile, ranked by reach,
+  copyable as Markdown for a pull request.
+- **Export** — canonical JSON (lossless), CycloneDX 1.5, GraphML, CSV.
+
+Everything is keyboard reachable, every view has a synchronized accessible
+table, and nothing is signalled by colour alone.
+
 ## Development
 
 ```bash
@@ -72,7 +91,10 @@ pnpm build
 
 ## Documentation
 
-- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — pipeline and adapter contracts
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — the pipeline and the adapter contract
+- [`docs/EVIDENCE.md`](docs/EVIDENCE.md) — evidence levels, derivation rules, and what the tool refuses to claim
+- [`docs/CAPABILITIES.md`](docs/CAPABILITIES.md) — what each lockfile format can and cannot tell you
+- [`docs/VISUAL-GRAMMAR.md`](docs/VISUAL-GRAMMAR.md) — the visual encoding, and the D3 evaluation
 - [`docs/ROADMAP.md`](docs/ROADMAP.md) — what is deliberately not built yet
 
 ## License
