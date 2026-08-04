@@ -8,7 +8,7 @@ import type { AnalysisBundle } from "./worker/protocol";
 type Status =
   | { phase: "idle" }
   | { phase: "analysing"; filename: string }
-  | { phase: "ready"; bundle: AnalysisBundle }
+  | { phase: "ready"; bundle: AnalysisBundle; sourceText: string }
   | { phase: "failed"; error: WorkerError; file: DroppedFile };
 
 export function App() {
@@ -34,7 +34,15 @@ export function App() {
           file.name,
           format,
         );
-        if (bundle) setStatus({ phase: "ready", bundle });
+        if (bundle) {
+          setStatus({
+            phase: "ready",
+            bundle,
+            // Kept so the Native view can show the exact lines a node came
+            // from. Decoded once here rather than per lookup.
+            sourceText: new TextDecoder().decode(file.bytes),
+          });
+        }
       } catch (error) {
         setStatus({ phase: "failed", error: error as WorkerError, file });
       }
@@ -119,6 +127,7 @@ export function App() {
             </button>
             <Explorer
               graph={status.bundle.graph}
+              sourceText={status.sourceText}
               initialQuestion={
                 question === "who-depends"
                   ? "impact"

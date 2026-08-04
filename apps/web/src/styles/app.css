@@ -873,3 +873,62 @@
   font-size: var(--text-xs);
   font-weight: 400;
 }
+
+/* ---------- native lockfile view ---------- */
+
+.native__path {
+  margin-left: var(--space-3);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: 400;
+}
+
+.native__key {
+  margin: 0 0 var(--space-3);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.native__key code {
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+  word-break: break-all;
+}
+
+.native__code {
+  margin: 0;
+  padding: var(--space-3) 0;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--background);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  line-height: 1.6;
+}
+
+.native__line {
+  display: flex;
+  gap: var(--space-3);
+  padding: 0 var(--space-3);
+}
+
+/* The highlight is a left rule plus a background, so it survives greyscale and
+   does not rely on the reader distinguishing two dark blues. */
+.native__line[data-highlighted="true"] {
+  border-left: 3px solid var(--selected);
+  padding-left: calc(var(--space-3) - 3px);
+  background: var(--surface-elevated);
+}
+
+.native__gutter {
+  min-width: 3.5rem;
+  color: var(--text-disabled);
+  text-align: right;
+  user-select: none;
+}
+
+.native__text {
+  white-space: pre;
+}

@@ -3,9 +3,10 @@ import { useId, useMemo, useState } from "react";
 import { searchPackages, useSelection } from "../state/selection.js";
 import { DetailTable } from "./DetailTable.js";
 import { ImpactView } from "./ImpactView.js";
+import { NativeSource } from "./NativeSource.js";
 import { WhyInstalled } from "./WhyInstalled.js";
 
-type Tab = "why" | "impact" | "all";
+type Tab = "why" | "impact" | "source" | "all";
 
 /**
  * The working surface: search, a selection, and the views that answer questions
@@ -17,9 +18,12 @@ type Tab = "why" | "impact" | "all";
  */
 export function Explorer({
   graph: source,
+  sourceText,
   initialQuestion,
 }: {
   graph: NormalizedDependencyGraph;
+  /** The original file, kept so any node can be traced back to its lines. */
+  sourceText: string;
   initialQuestion?: Tab;
 }) {
   const selection = useSelection(source);
@@ -31,6 +35,11 @@ export function Explorer({
     () => searchPackages(selection.graph, query),
     [selection.graph, query],
   );
+
+  const selectedNode =
+    selection.selectedId === null
+      ? undefined
+      : selection.graph.node(selection.selectedId);
 
   return (
     <section className="explorer">
@@ -116,6 +125,11 @@ export function Explorer({
       <div className="explorer__panel" id={`panel-${tab}`} role="tabpanel">
         {tab === "why" && <WhyInstalled selection={selection} />}
         {tab === "impact" && <ImpactView selection={selection} />}
+        {tab === "source" && selectedNode !== undefined && (
+          <section className="panel">
+            <NativeSource node={selectedNode} text={sourceText} />
+          </section>
+        )}
         {tab === "all" && (
           <DetailTable
             caption="Every package instance in this lockfile"
