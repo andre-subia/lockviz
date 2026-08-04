@@ -1,0 +1,8 @@
+/**
+ * @lockviz/core — the deterministic half of lockviz.
+ *
+ * Everything exported here runs without a DOM, so the same code powers the web
+ * app, a future CLI and a future GitHub Action.
+ */
+
+export const CORE_VERSION = "0.0.0";

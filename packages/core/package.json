@@ -1,0 +1,24 @@
+{
+  "name": "@lockviz/core",
+  "version": "0.0.0",
+  "description": "Manager-agnostic lockfile parsing, canonical dependency model, evidence tracking, semantic diff and export. No DOM dependencies.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsc --build",
+    "clean": "rm -rf dist *.tsbuildinfo"
+  },
+  "dependencies": {
+    "jsonc-parser": "^3.3.1",
+    "yaml": "^2.9.0"
+  }
+}

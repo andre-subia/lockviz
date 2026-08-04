@@ -1,0 +1,18 @@
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+.DS_Store
+.vite/
+.env
+.env.*
+!.env.example
+
+# agent scratch and planning files never belong in the repo.
+# the one exception is a shared skill, which is a real project asset.
+.claude/*
+!.claude/skills/
+CLAUDE.md
+AGENTS.md
+PLAN.md
+plans/
