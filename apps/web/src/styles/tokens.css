@@ -182,44 +182,61 @@
   :root:not([data-theme="dark"]) {
     color-scheme: light;
 
-    --background: #fbfbfc;
-    --background-far: #f2f2f4;
+    /* Light mode is not an inversion of the dark tokens.
+     *
+     * In dark mode a panel is *lighter* than its backdrop, so a translucent white
+     * wash reads as elevation. On a light page that same trick produces a barely
+     * visible grey smear — elevation has to come from a solid white card, a real
+     * border and a soft shadow instead. The page itself is a light grey so the
+     * white cards have something to sit on. */
+    --background: #f4f4f6;
+    --background-far: #eaeaee;
 
-    --surface: rgba(0, 0, 0, 0.03);
-    --surface-elevated: rgba(255, 255, 255, 0.72);
-    --surface-hover: rgba(0, 0, 0, 0.06);
+    --surface: #ffffff;
+    --surface-elevated: #ffffff;
+    --surface-hover: #f1f3f7;
     --surface-solid: #ffffff;
 
-    --glass-border: rgba(0, 0, 0, 0.09);
-    --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+    --glass-blur: 12px;
+    --glass-border: rgba(15, 18, 30, 0.1);
+    --glass-shadow:
+      0 1px 2px rgba(15, 18, 30, 0.06), 0 8px 24px -8px rgba(15, 18, 30, 0.14);
 
-    --border: rgba(0, 0, 0, 0.13);
-    --border-strong: rgba(0, 0, 0, 0.26);
-    --grid: rgba(0, 0, 0, 0.06);
-    --divider: rgba(0, 0, 0, 0.08);
+    --border: rgba(15, 18, 30, 0.14);
+    --border-strong: rgba(15, 18, 30, 0.32);
+    --grid: rgba(15, 18, 30, 0.07);
+    --divider: rgba(15, 18, 30, 0.09);
 
-    --text-primary: #16161a;
-    --text-secondary: #3c3c46;
-    --text-muted: #63636e;
-    --text-disabled: #9a9aa4;
+    --text-primary: #14161d;
+    --text-secondary: #454b5a;
+    --text-muted: #6b7280;
+    --text-disabled: #9ca3af;
 
-    /* Darkened so each still clears 3:1 on a near-white background. */
+    /* Darkened so each still clears 3:1 against a near-white surface. */
     --selected: #1d4ed8;
-    --selected-ring: #1e3a8a;
+    --selected-ring: #1d4ed8;
     --dependency: #0f766e;
     --dependent: #6d28d9;
     --peer-dependency: #b45309;
+    --optional-dependency: #64748b;
     --workspace: #0e7490;
     --added: #15803d;
     --removed: #b91c1c;
     --changed: #a16207;
+    --unchanged: #6b7280;
     --critical: #b91c1c;
     --high-risk: #c2410c;
     --warning: #a16207;
     --safe: #15803d;
     --unknown: #52525b;
     --inferred: #6d28d9;
-    --unrelated: #a1a1aa;
+    /* Out-of-focus nodes must stay legible on white: a pale grey at 0.25 opacity
+       disappears entirely, which turns "dimmed" into "deleted". */
+    --unrelated: #9aa1ad;
+
+    /* Dimming has to be gentler on white: the 0.25 that reads as "present but
+     quiet" over black reads as "gone" over a light page. */
+    --opacity-context: 0.45;
   }
 }
 
@@ -227,43 +244,61 @@
 :root[data-theme="light"] {
   color-scheme: light;
 
-  --background: #fbfbfc;
-  --background-far: #f2f2f4;
+  /* Light mode is not an inversion of the dark tokens.
+   *
+   * In dark mode a panel is *lighter* than its backdrop, so a translucent white
+   * wash reads as elevation. On a light page that same trick produces a barely
+   * visible grey smear — elevation has to come from a solid white card, a real
+   * border and a soft shadow instead. The page itself is a light grey so the
+   * white cards have something to sit on. */
+  --background: #f4f4f6;
+  --background-far: #eaeaee;
 
-  --surface: rgba(0, 0, 0, 0.03);
-  --surface-elevated: rgba(255, 255, 255, 0.72);
-  --surface-hover: rgba(0, 0, 0, 0.06);
+  --surface: #ffffff;
+  --surface-elevated: #ffffff;
+  --surface-hover: #f1f3f7;
   --surface-solid: #ffffff;
 
-  --glass-border: rgba(0, 0, 0, 0.09);
-  --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+  --glass-blur: 12px;
+  --glass-border: rgba(15, 18, 30, 0.1);
+  --glass-shadow:
+    0 1px 2px rgba(15, 18, 30, 0.06), 0 8px 24px -8px rgba(15, 18, 30, 0.14);
 
-  --border: rgba(0, 0, 0, 0.13);
-  --border-strong: rgba(0, 0, 0, 0.26);
-  --grid: rgba(0, 0, 0, 0.06);
-  --divider: rgba(0, 0, 0, 0.08);
+  --border: rgba(15, 18, 30, 0.14);
+  --border-strong: rgba(15, 18, 30, 0.32);
+  --grid: rgba(15, 18, 30, 0.07);
+  --divider: rgba(15, 18, 30, 0.09);
 
-  --text-primary: #16161a;
-  --text-secondary: #3c3c46;
-  --text-muted: #63636e;
-  --text-disabled: #9a9aa4;
+  --text-primary: #14161d;
+  --text-secondary: #454b5a;
+  --text-muted: #6b7280;
+  --text-disabled: #9ca3af;
 
+  /* Darkened so each still clears 3:1 against a near-white surface. */
   --selected: #1d4ed8;
-  --selected-ring: #1e3a8a;
+  --selected-ring: #1d4ed8;
   --dependency: #0f766e;
   --dependent: #6d28d9;
   --peer-dependency: #b45309;
+  --optional-dependency: #64748b;
   --workspace: #0e7490;
   --added: #15803d;
   --removed: #b91c1c;
   --changed: #a16207;
+  --unchanged: #6b7280;
   --critical: #b91c1c;
   --high-risk: #c2410c;
   --warning: #a16207;
   --safe: #15803d;
   --unknown: #52525b;
   --inferred: #6d28d9;
-  --unrelated: #a1a1aa;
+  /* Out-of-focus nodes must stay legible on white: a pale grey at 0.25 opacity
+     disappears entirely, which turns "dimmed" into "deleted". */
+  --unrelated: #9aa1ad;
+
+  /* Dimming has to be gentler on white: the 0.25 that reads as "present but
+     quiet" over black reads as "gone" over a light page. */
+  --opacity-context: 0.45;
 }
 
 /*
@@ -333,10 +368,25 @@ body::before {
   pointer-events: none;
 }
 
-:focus-visible {
+/*
+ * The default focus ring, for HTML only.
+ *
+ * `box-shadow` on an SVG element paints a rounded rectangle around its whole
+ * bounding box, which on a graph node is a large blue slab that swallows the
+ * mark it is meant to highlight. SVG focus is handled per view, by thickening
+ * the mark's own stroke.
+ */
+:focus-visible:not(svg :focus-visible):not(svg) {
   outline: none;
   box-shadow: var(--focus-ring);
   border-radius: var(--radius-sm);
+}
+
+/* Inside SVG, focus is an outline the browser draws around the geometry, not a
+   shadow around the bounding box. */
+svg :focus-visible {
+  outline: 2px solid var(--selected-ring);
+  outline-offset: 2px;
 }
 
 /* Screen-reader-only text. Used for live regions and for the textual
