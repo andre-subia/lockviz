@@ -14,6 +14,7 @@
     "d3-array": "^3.2.4",
     "d3-brush": "^3.0.0",
     "d3-scale": "^4.0.2",
+    "d3-selection": "^3.0.0",
     "d3-zoom": "^3.0.0",
     "react": "^19.2.8",
     "react-dom": "^19.2.8"
@@ -22,6 +23,7 @@
     "@types/d3-array": "^3.2.2",
     "@types/d3-brush": "^3.0.6",
     "@types/d3-scale": "^4.0.9",
+    "@types/d3-selection": "^3.0.11",
     "@types/d3-zoom": "^3.0.8",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",

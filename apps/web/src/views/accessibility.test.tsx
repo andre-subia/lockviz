@@ -10,7 +10,7 @@ import {
   parseLockfile,
   validateGraph,
 } from "@lockviz/core";
-import { render } from "@testing-library/react";
+import { fireEvent, render } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeAll, describe, expect, it } from "vitest";
 import { axe } from "vitest-axe";
@@ -115,6 +115,18 @@ describe("ReportCard accessibility", () => {
   });
 });
 
+/** Opens the tab a test is actually about. The explorer opens on the lanes
+ * view, which is a canvas — the table is where the textual equivalent lives. */
+function openTab(container: HTMLElement, label: string): void {
+  const tab = [...container.querySelectorAll(".tab")].find((element) =>
+    element.textContent?.includes(label),
+  );
+  // `fireEvent` rather than `.click()`: the state update has to run inside
+  // React's act() or the re-render never happens and the assertion below is
+  // testing the previous tab.
+  if (tab) fireEvent.click(tab);
+}
+
 describe("Explorer accessibility", () => {
   it("has no axe violations", async () => {
     const { container } = render(
@@ -141,6 +153,7 @@ describe("Explorer accessibility", () => {
     const { container } = render(
       <Explorer graph={graph} sourceText={sourceText} />,
     );
+    openTab(container, "All packages");
     const rows = container.querySelectorAll(".detail-row");
     expect(rows.length).toBeGreaterThan(0);
     for (const row of rows) {
@@ -153,6 +166,7 @@ describe("Explorer accessibility", () => {
     const { container } = render(
       <Explorer graph={graph} sourceText={sourceText} />,
     );
+    openTab(container, "All packages");
     const sorted = container.querySelectorAll("th[aria-sort]");
     expect(sorted.length).toBeGreaterThan(3);
     expect(container.querySelectorAll('th[aria-sort="ascending"]').length).toBe(
@@ -165,6 +179,7 @@ describe("Explorer accessibility", () => {
     const { container } = render(
       <Explorer graph={graph} sourceText={sourceText} />,
     );
+    openTab(container, "All packages");
     const row = container.querySelector(".detail-row") as HTMLElement;
     row.focus();
     await user.keyboard("{Enter}");
@@ -176,6 +191,7 @@ describe("Explorer accessibility", () => {
     const { container } = render(
       <Explorer graph={graph} sourceText={sourceText} />,
     );
+    openTab(container, "All packages");
     const row = container.querySelector(".detail-row") as HTMLElement;
     row.focus();
     await user.keyboard("{Enter}");
@@ -196,6 +212,7 @@ describe("Explorer accessibility", () => {
     // Before a selection, the question views have nothing to answer about.
     expect(tabs.filter((tab) => tab.disabled).length).toBeGreaterThan(0);
 
+    openTab(container, "All packages");
     const row = container.querySelector(".detail-row") as HTMLElement;
     row.focus();
     await user.keyboard("{Enter}");

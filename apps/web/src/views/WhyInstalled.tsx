@@ -1,5 +1,6 @@
 import type { AnalysisEvidence, DependencyPath } from "@lockviz/core";
 import type { Selection } from "../state/selection.js";
+import { PathGraph } from "../viz/PathGraph.js";
 
 /**
  * The paths from a project root to the selected package.
@@ -12,7 +13,7 @@ import type { Selection } from "../state/selection.js";
  * handful of hops — so every node can be a real, focusable, labelled element.
  */
 export function WhyInstalled({ selection }: { selection: Selection }) {
-  const { graph, why, selectedId, select } = selection;
+  const { graph, why, selectedId } = selection;
 
   if (why === null || selectedId === null) {
     return (
@@ -54,7 +55,6 @@ export function WhyInstalled({ selection }: { selection: Selection }) {
         {why.paths.map((path) => (
           <PathChain
             key={path.nodes.join(">")}
-            onSelect={select}
             path={path}
             selection={selection}
           />
@@ -69,14 +69,10 @@ export function WhyInstalled({ selection }: { selection: Selection }) {
 function PathChain({
   path,
   selection,
-  onSelect,
 }: {
   path: DependencyPath;
   selection: Selection;
-  onSelect: (id: string) => void;
 }) {
-  const { graph } = selection;
-
   return (
     <li className="path">
       <span className="path__meta">
@@ -85,41 +81,9 @@ function PathChain({
           {path.evidence}
         </span>
       </span>
-      <ol className="path__chain">
-        {path.nodes.map((id, index) => {
-          const node = graph.node(id);
-          const edge =
-            index > 0 ? graph.edge(path.edges[index - 1] ?? "") : null;
-
-          return (
-            <li className="path__step" key={id}>
-              {edge && (
-                <span className="path__edge" data-kind={edge.kind}>
-                  <span aria-hidden="true">↓</span>
-                  <span className="path__edge-label">
-                    {edge.kind === "unknown" ? "kind not recorded" : edge.kind}
-                    {edge.requestedRange ? ` ${edge.requestedRange}` : ""}
-                  </span>
-                </span>
-              )}
-              <button
-                className="path__node"
-                data-role={selection.roleOf(id)}
-                onClick={() => onSelect(id)}
-                type="button"
-              >
-                <span className="path__node-name">{node?.name}</span>
-                {node?.version && (
-                  <span className="path__node-version">{node.version}</span>
-                )}
-                {node?.isRoot && (
-                  <span className="detail-row__badge">root</span>
-                )}
-              </button>
-            </li>
-          );
-        })}
-      </ol>
+      <div className="path__scroll">
+        <PathGraph path={path} selection={selection} />
+      </div>
     </li>
   );
 }
