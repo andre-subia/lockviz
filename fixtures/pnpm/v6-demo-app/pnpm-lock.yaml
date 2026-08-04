@@ -1,0 +1,89 @@
+# pnpm v6 predates the `snapshots` section: dependencies are inline on each
+# package, keys are prefixed with a slash, and dev/prod is a per-package `dev`
+# flag rather than something derived from the importers.
+lockfileVersion: '6.0'
+
+settings:
+  autoInstallPeers: true
+  excludeLinksFromLockfile: false
+
+dependencies:
+  legacy-dashboard:
+    specifier: ^2.4.0
+    version: 2.4.0
+  lodash:
+    specifier: ^4.17.21
+    version: 4.17.21
+  vite:
+    specifier: ^6.0.0
+    version: 6.0.0(typescript@5.9.3)
+
+devDependencies:
+  typescript:
+    specifier: ^5.9.3
+    version: 5.9.3
+
+packages:
+
+  /esbuild@0.24.0:
+    resolution: {integrity: sha512-vLtPZ3vfNIH+539FSAx5W+bT9yTFNGR7czp/yJLrEzVfQpA0RPzdYq0ga4ryj78iGq7Mzs5LmgBGhyOK9aYuMg==}
+    engines: {node: '>=18'}
+    hasBin: true
+    dev: false
+
+  /fsevents@2.3.3:
+    resolution: {integrity: sha512-ooO4QSxscGtRF5OrKsYxCmGrW7zqKYLLG8pkcSCM+hyToKaLqpfpelxLPd+cSUDhQAPRZkhhQIla2opyOj/PAA==}
+    engines: {node: ^8.16.0 || ^10.6.0 || >=11.0.0}
+    os: [darwin]
+    requiresBuild: true
+    dev: false
+    optional: true
+
+  /legacy-dashboard@2.4.0:
+    resolution: {integrity: sha512-cIUBeA5F4v1emq1IiWDn1RJZJ6luHRqF3V95Vd6QDTUaronyTVclS67qKB+UsNhQTV5RVp5Tc45U80+RO5va/w==}
+    dependencies:
+      old-utils: 1.8.2
+    dev: false
+
+  /lodash@3.10.1:
+    resolution: {integrity: sha512-uePZgyLjsD7o5/FA8Z9OpCJnzuwzGSag7k3YmPJuZdcObJ2ZUX5a8qef91Z23NeKEWakuAS5MEpZmdkPaxFqxw==}
+    dev: false
+
+  /lodash@4.17.21:
+    resolution: {integrity: sha512-fxzPxCwrTent7KYhmQeq0bJWwlz0JeL/i+kQPiTfMp16m0A2Xb0sMtBqoprlMokIPx1b6Wjvam1PKY+foW2HVQ==}
+    dev: false
+
+  /old-utils@1.8.2:
+    resolution: {integrity: sha512-STR8wj31hki5Zf5pUuneOqJeQFLTciEejnHg22DOlG1T3nmFROmM/IxK0G0ohji+BqFLACFI8p+FnYqM9PVpwg==}
+    dependencies:
+      lodash: 3.10.1
+    dev: false
+
+  /rollup@4.30.0:
+    resolution: {integrity: sha512-E8Q2jzAiiYmOTDavJUrFbzR1ICsNcIpCsYW5wMYzAlF/enINWxVFDTePqIDloOCi3ESJX0ntUC5KqcCxCJ5TrA==}
+    engines: {node: '>=18.0.0'}
+    hasBin: true
+    optionalDependencies:
+      fsevents: 2.3.3
+    dev: false
+
+  /typescript@5.9.3:
+    resolution: {integrity: sha512-oyKiU9vVnzZtJwQ0Xc9rBGHecRd4pPkudYWOnVnnn0kEfFenEs+B6XTc0WlBLGeUmSZwr28jmLEBicRWqne+bQ==}
+    engines: {node: '>=14.17'}
+    hasBin: true
+    dev: true
+
+  /vite@6.0.0(typescript@5.9.3):
+    resolution: {integrity: sha512-aDtVyOJ/5L/M7tFJvsy3GJ7RB/b0QlsmHBtrY9ukyMC7L46Dcuiacn2ZiXqu4WgR8ibrIQKOtmzqMRd3aTMJVQ==}
+    engines: {node: ^18.0.0 || ^20.0.0 || >=22.0.0}
+    hasBin: true
+    peerDependencies:
+      typescript: '>=5.0.0'
+    peerDependenciesMeta:
+      typescript:
+        optional: true
+    dependencies:
+      esbuild: 0.24.0
+      rollup: 4.30.0
+      typescript: 5.9.3
+    dev: false

@@ -1,0 +1,35 @@
+{
+  "lockfileVersion": 1,
+  "workspaces": {
+    "": {
+      "name": "demo-app",
+      "dependencies": {
+        "legacy-dashboard": "^2.4.0",
+        "lodash": "^4.17.21",
+        "vite": "^6.0.0",
+      },
+      "devDependencies": {
+        "typescript": "^5.9.3",
+      },
+    },
+  },
+  "packages": {
+    "esbuild": ["esbuild@0.24.0", "", { "bin": { "esbuild": "bin/esbuild" } }, "sha512-vLtPZ3vfNIH+539FSAx5W+bT9yTFNGR7czp/yJLrEzVfQpA0RPzdYq0ga4ryj78iGq7Mzs5LmgBGhyOK9aYuMg=="],
+
+    "fsevents": ["fsevents@2.3.3", "", { "os": "darwin" }, "sha512-ooO4QSxscGtRF5OrKsYxCmGrW7zqKYLLG8pkcSCM+hyToKaLqpfpelxLPd+cSUDhQAPRZkhhQIla2opyOj/PAA=="],
+
+    "legacy-dashboard": ["legacy-dashboard@2.4.0", "", { "dependencies": { "old-utils": "^1.8.2" } }, "sha512-cIUBeA5F4v1emq1IiWDn1RJZJ6luHRqF3V95Vd6QDTUaronyTVclS67qKB+UsNhQTV5RVp5Tc45U80+RO5va/w=="],
+
+    "lodash": ["lodash@4.17.21", "", {}, "sha512-fxzPxCwrTent7KYhmQeq0bJWwlz0JeL/i+kQPiTfMp16m0A2Xb0sMtBqoprlMokIPx1b6Wjvam1PKY+foW2HVQ=="],
+
+    "old-utils": ["old-utils@1.8.2", "", { "dependencies": { "lodash": "^3.10.0" } }, "sha512-STR8wj31hki5Zf5pUuneOqJeQFLTciEejnHg22DOlG1T3nmFROmM/IxK0G0ohji+BqFLACFI8p+FnYqM9PVpwg=="],
+
+    "rollup": ["rollup@4.30.0", "", { "optionalDependencies": { "fsevents": "~2.3.2" }, "bin": { "rollup": "dist/bin/rollup" } }, "sha512-E8Q2jzAiiYmOTDavJUrFbzR1ICsNcIpCsYW5wMYzAlF/enINWxVFDTePqIDloOCi3ESJX0ntUC5KqcCxCJ5TrA=="],
+
+    "typescript": ["typescript@5.9.3", "", { "bin": { "tsc": "bin/tsc", "tsserver": "bin/tsserver" } }, "sha512-oyKiU9vVnzZtJwQ0Xc9rBGHecRd4pPkudYWOnVnnn0kEfFenEs+B6XTc0WlBLGeUmSZwr28jmLEBicRWqne+bQ=="],
+
+    "vite": ["vite@6.0.0", "", { "dependencies": { "esbuild": "^0.24.0", "rollup": "^4.23.0" }, "peerDependencies": { "typescript": ">=5.0.0" }, "optionalPeers": ["typescript"], "bin": { "vite": "bin/vite.js" } }, "sha512-aDtVyOJ/5L/M7tFJvsy3GJ7RB/b0QlsmHBtrY9ukyMC7L46Dcuiacn2ZiXqu4WgR8ibrIQKOtmzqMRd3aTMJVQ=="],
+
+    "old-utils/lodash": ["lodash@3.10.1", "", {}, "sha512-uePZgyLjsD7o5/FA8Z9OpCJnzuwzGSag7k3YmPJuZdcObJ2ZUX5a8qef91Z23NeKEWakuAS5MEpZmdkPaxFqxw=="],
+  }
+}

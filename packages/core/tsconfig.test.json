@@ -1,0 +1,13 @@
+{
+  "//": "Tests and the fixture loader typecheck against Node's APIs. The shipped build (tsconfig.json) deliberately does not, so that host assumptions stay confined to src/host-globals.d.ts.",
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["node"],
+    "rootDir": "./src",
+    "outDir": "./dist-test",
+    "emitDeclarationOnly": false,
+    "noEmit": false
+  },
+  "include": ["src/**/*.test.ts", "src/testing/**/*.ts"],
+  "references": [{ "path": "./tsconfig.json" }]
+}
