@@ -6,6 +6,7 @@
  */
 
 export * from "./adapters/index.js";
+export * from "./analysis/index.js";
 export * from "./detect/index.js";
 export * from "./graph/index.js";
 export * from "./model/index.js";
