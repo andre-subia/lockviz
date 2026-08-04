@@ -12,10 +12,13 @@ import {
   nodeShape,
 } from "./encoding.js";
 
-const NODE_WIDTH = 168;
-const NODE_HEIGHT = 42;
-const COLUMN_GAP = 56;
-const ROW_GAP = 18;
+const NODE_WIDTH = 210;
+const NODE_HEIGHT = 48;
+/* Wide enough for the kind and the range to sit between two boxes without
+   touching either. `devDependency` plus a semver range is the longest pair the
+   view has to fit, and at 56px it overlapped both neighbours. */
+const COLUMN_GAP = 150;
+const ROW_GAP = 30;
 
 /**
  * A route drawn as a layered graph.
@@ -102,7 +105,7 @@ export function PathGraph({
               className="path-graph__edge-label"
               textAnchor="middle"
               x={(x1 + x2) / 2}
-              y={y - 10}
+              y={y - 14}
             >
               {edge.kind === "unknown" ? "kind not recorded" : edge.kind}
             </text>
@@ -111,7 +114,7 @@ export function PathGraph({
                 className="path-graph__edge-range"
                 textAnchor="middle"
                 x={(x1 + x2) / 2}
-                y={y + 18}
+                y={y + 22}
               >
                 {edge.requestedRange}
               </text>
@@ -181,7 +184,7 @@ function PathNode({
         y={ROW_GAP}
       />
       <text className="path-graph__name" x={x + 14} y={ROW_GAP + 18}>
-        {truncate(node.name, 20)}
+        {truncate(node.name, 24)}
       </text>
       <text className="path-graph__version" x={x + 14} y={ROW_GAP + 33}>
         {node.version ?? "no version"}
