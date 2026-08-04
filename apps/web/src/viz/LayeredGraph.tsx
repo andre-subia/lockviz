@@ -1,5 +1,5 @@
 import type { PackageInstance } from "@lockviz/core";
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Selection } from "../state/selection.js";
 
 /**
@@ -11,6 +11,9 @@ import type { Selection } from "../state/selection.js";
  * withhold anything.
  */
 const COLUMN_CAP = 14;
+
+/** How long a box takes to travel to its new place. The wires wait this out. */
+const FLIP_MS = 320;
 
 interface Column {
   depth: number;
@@ -57,6 +60,16 @@ export function LayeredGraph({ selection }: { selection: Selection }) {
     () => new Set(),
   );
   const [canvasSize, setCanvasSize] = useState({ width: 0, height: 0 });
+  /** True while the boxes are mid-FLIP, so the wires stay hidden. */
+  const [settling, setSettling] = useState(false);
+  const settleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // A pending reveal must not fire after the view is gone.
+  useEffect(() => {
+    return () => {
+      if (settleTimer.current) clearTimeout(settleTimer.current);
+    };
+  }, []);
 
   const columns = useMemo<Column[]>(() => {
     const depths = graph.depthFromRoots();
@@ -118,6 +131,40 @@ export function LayeredGraph({ selection }: { selection: Selection }) {
   );
 
   /**
+   * The links this view will actually draw.
+   *
+   * Computed once and used for both the wires and the box borders. When the two
+   * were derived separately a box could be coloured as a dependency while the
+   * wire explaining it was filtered out — a highlighted box wired to nothing,
+   * which is worse than no highlight at all.
+   */
+  const drawn = useMemo(() => {
+    const routeNodes = new Set(why?.paths[0]?.nodes ?? []);
+    const rootIds = new Set(graph.roots);
+
+    const edges = graph.edges.filter((edge) => {
+      if (!visibleIds.has(edge.from) || !visibleIds.has(edge.to)) return false;
+      if (selectedId === null) return rootIds.has(edge.from);
+      if (routeNodes.has(edge.from) && routeNodes.has(edge.to)) return true;
+      return edge.from === selectedId || edge.to === selectedId;
+    });
+
+    // Only these boxes have earned a colour: they are the ends of a line the
+    // reader can actually see.
+    const connected = new Set<string>();
+    for (const edge of edges) {
+      connected.add(edge.from);
+      connected.add(edge.to);
+    }
+
+    return { edges, connected };
+  }, [graph, visibleIds, why, selectedId]);
+
+  /** A node's role, but only when a drawn line justifies it. */
+  const visibleRole = (id: string) =>
+    id === selectedId || drawn.connected.has(id) ? roleOf(id) : "context";
+
+  /**
    * Measures the laid-out boxes and turns each edge into a curve.
    *
    * `useLayoutEffect` rather than `useEffect`: the curves have to be computed
@@ -131,7 +178,20 @@ export function LayeredGraph({ selection }: { selection: Selection }) {
     const bounds = stage.getBoundingClientRect();
     setCanvasSize({ width: stage.scrollWidth, height: stage.scrollHeight });
 
-    flipMovedNodes(nodeRefs.current, previousBoxes.current, stage);
+    // Wires are measured from where the boxes *land*, but the boxes spend the
+    // next 320ms travelling there. Drawing during that window puts every line
+    // somewhere its endpoints are not, so they are hidden until the movement
+    // finishes and then faded back in.
+    const moved = flipMovedNodes(
+      nodeRefs.current,
+      previousBoxes.current,
+      stage,
+    );
+    if (moved > 0) {
+      setSettling(true);
+      if (settleTimer.current) clearTimeout(settleTimer.current);
+      settleTimer.current = setTimeout(() => setSettling(false), FLIP_MS);
+    }
 
     const centreOf = (id: string) => {
       const element = nodeRefs.current.get(id);
@@ -152,26 +212,8 @@ export function LayeredGraph({ selection }: { selection: Selection }) {
       });
     }
 
-    // Which links are worth drawing at all.
-    //
-    // Every edge at once is not a graph, it is a texture: fifty near-parallel
-    // curves through one column gap carry no information a reader can recover.
-    // So the view draws the links that answer the current question — the route
-    // and whatever touches the selection — and, with nothing selected, only
-    // what the project depends on directly.
-    const routeNodes = new Set(why?.paths[0]?.nodes ?? []);
-    const rootIds = new Set(graph.roots);
-    const relevant = (from: string, to: string): boolean => {
-      if (selectedId === null) return rootIds.has(from);
-      if (routeNodes.has(from) && routeNodes.has(to)) return true;
-      return from === selectedId || to === selectedId;
-    };
-
     const next: Segment[] = [];
-    for (const edge of graph.edges) {
-      if (!visibleIds.has(edge.from) || !visibleIds.has(edge.to)) continue;
-      if (!relevant(edge.from, edge.to)) continue;
-
+    for (const edge of drawn.edges) {
       const from = centreOf(edge.from);
       const to = centreOf(edge.to);
       if (!from || !to) continue;
@@ -199,13 +241,14 @@ export function LayeredGraph({ selection }: { selection: Selection }) {
     }
 
     setSegments(next);
-  }, [graph, visibleIds, why, selectedId]);
+  }, [drawn, why]);
 
   return (
     <div className="layered" ref={stageRef}>
       <svg
         aria-hidden="true"
         className="layered__wires"
+        data-settling={settling}
         height={canvasSize.height}
         width={canvasSize.width}
       >
@@ -221,7 +264,7 @@ export function LayeredGraph({ selection }: { selection: Selection }) {
               className="layered__wire"
               d={segment.path}
               data-on-route={segment.step !== undefined}
-              data-role={roleOf(segment.to)}
+              data-role={visibleRole(segment.to)}
               key={`${segment.from}->${segment.to}`}
             />
           ))}
@@ -252,7 +295,7 @@ export function LayeredGraph({ selection }: { selection: Selection }) {
                     <button
                       aria-pressed={node.id === selectedId}
                       className="chip-node"
-                      data-role={roleOf(node.id)}
+                      data-role={visibleRole(node.id)}
                       data-selected={node.id === selectedId}
                       onClick={() => select(node.id)}
                       ref={(element) => {
@@ -339,7 +382,7 @@ function flipMovedNodes(
   nodes: Map<string, HTMLElement>,
   previous: Map<string, { x: number; y: number }>,
   stage: HTMLElement,
-): void {
+): number {
   // The Web Animations API is the capability that actually matters here; a
   // browser without it simply gets the instant reflow it had before.
   const canAnimate =
@@ -349,6 +392,7 @@ function flipMovedNodes(
     !globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   const current = new Map<string, { x: number; y: number }>();
   const stageBox = stage.getBoundingClientRect();
+  let moved = 0;
 
   for (const [id, element] of nodes) {
     // A rect measured mid-flight includes the animation's transform, not the
@@ -379,13 +423,14 @@ function flipMovedNodes(
     // Sub-pixel shifts are not worth an animation frame.
     if (Math.abs(dx) < 1 && Math.abs(dy) < 1) continue;
 
+    moved++;
     element.animate(
       [
         { transform: `translate(${dx}px, ${dy}px)` },
         { transform: "translate(0, 0)" },
       ],
       {
-        duration: 320,
+        duration: FLIP_MS,
         easing: "cubic-bezier(0.22, 1, 0.36, 1)",
         composite: "add",
       },
@@ -394,4 +439,6 @@ function flipMovedNodes(
 
   previous.clear();
   for (const [id, point] of current) previous.set(id, point);
+
+  return moved;
 }

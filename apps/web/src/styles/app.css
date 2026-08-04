@@ -2872,3 +2872,14 @@
     display: none;
   }
 }
+
+/* Wires are hidden while the boxes are still moving: a line drawn to where a
+   box is *going* points at empty space for the length of the animation. */
+.layered__wires {
+  transition: opacity 180ms ease;
+}
+
+.layered__wires[data-settling="true"] {
+  opacity: 0;
+  transition-duration: 90ms;
+}
