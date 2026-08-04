@@ -34,6 +34,15 @@ export type {
   ParseWarning,
   UnrecognizedSection,
 } from "./graph.js";
+export type { InstanceDiscriminator } from "./identity.js";
+export {
+  canonicalDiscriminator,
+  canonicalPeerContext,
+  edgeId,
+  fnv1a32,
+  instanceId,
+  stableHash64,
+} from "./identity.js";
 export type {
   Manager,
   PackageInstance,
