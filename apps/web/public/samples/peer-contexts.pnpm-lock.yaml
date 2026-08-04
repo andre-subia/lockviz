@@ -1,0 +1,100 @@
+# One package, two peer contexts.
+#
+# `react-modal@3.16.1` appears twice: once built against React 18 and once
+# against React 19. A parser that keys instances on name@version collapses these
+# into a single node and silently loses the exact fact someone debugging a peer
+# conflict came here to find.
+#
+# The suffixes also nest — `(react-dom@18.3.1(react@18.3.1))` — which is what
+# makes naive suffix stripping fail.
+lockfileVersion: '9.0'
+
+settings:
+  autoInstallPeers: true
+  excludeLinksFromLockfile: false
+
+importers:
+
+  .: {}
+
+  apps/legacy:
+    dependencies:
+      react:
+        specifier: ^18.3.1
+        version: 18.3.1
+      react-dom:
+        specifier: ^18.3.1
+        version: 18.3.1(react@18.3.1)
+      react-modal:
+        specifier: ^3.16.1
+        version: 3.16.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+
+  apps/next:
+    dependencies:
+      react:
+        specifier: ^19.0.0
+        version: 19.0.0
+      react-dom:
+        specifier: ^19.0.0
+        version: 19.0.0(react@19.0.0)
+      react-modal:
+        specifier: ^3.16.1
+        version: 3.16.1(react-dom@19.0.0(react@19.0.0))(react@19.0.0)
+
+packages:
+
+  prop-types@15.8.1:
+    resolution: {integrity: sha512-iu0QV2LsbPLdfmFtL7a+EYFek49H0CaJegQhoOFeIVR3V05FG++/2YKdKHV1thZ86CwIomSWdLkTjLv5bqp1aA==}
+
+  react-dom@18.3.1:
+    resolution: {integrity: sha512-YM2/ll2MO+woZHNGQ1mu++6D+gDT6DSE/nIPHowsudr4x5FgMaviwvJTTTHXoRF4wRyvZ2+g1blR8BY0C082KQ==}
+    peerDependencies:
+      react: ^18.3.1
+
+  react-dom@19.0.0:
+    resolution: {integrity: sha512-6GEAZp6Gj1XLQmnnpJklPJTLukwnEULsbhSqtVWNiNZpqXnXhIY5L0D0M3RfEaojF9a0dW6tO67uR+kLissjeg==}
+    peerDependencies:
+      react: ^19.0.0
+
+  react-modal@3.16.1:
+    resolution: {integrity: sha512-jAMFloRYb81fOdu5uY1PdNUAHTi+BLL63ZOGSv8zZE+JdspJeQp3zss6wK8IA9UaBpaBb+rzbUbktS3gPBnijA==}
+    engines: {node: '>=8'}
+    peerDependencies:
+      react: ^0.14.0 || ^15.0.0 || ^16 || ^17 || ^18 || ^19
+      react-dom: ^0.14.0 || ^15.0.0 || ^16 || ^17 || ^18 || ^19
+
+  react@18.3.1:
+    resolution: {integrity: sha512-2+1d312Gv/F0ka3L+WanxnvPQ93+m+j2HLOWk54rzWk/lAPxKcimaVSC+kRml1k+lqAEalcc0tQie4/Wubz/Zg==}
+    engines: {node: '>=0.10.0'}
+
+  react@19.0.0:
+    resolution: {integrity: sha512-w5rR078SJsYepdbnvr/p7+caRVwVexiCwCuNWNThE6PplQkhQggxu8MIsHoqpPu1Y89Sw0FEH//ZS0IzMzOkgQ==}
+    engines: {node: '>=0.10.0'}
+
+snapshots:
+
+  prop-types@15.8.1: {}
+
+  react-dom@18.3.1(react@18.3.1):
+    dependencies:
+      react: 18.3.1
+
+  react-dom@19.0.0(react@19.0.0):
+    dependencies:
+      react: 19.0.0
+
+  react-modal@3.16.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1):
+    dependencies:
+      prop-types: 15.8.1
+      react: 18.3.1
+      react-dom: 18.3.1(react@18.3.1)
+
+  react-modal@3.16.1(react-dom@19.0.0(react@19.0.0))(react@19.0.0):
+    dependencies:
+      prop-types: 15.8.1
+      react: 19.0.0
+      react-dom: 19.0.0(react@19.0.0)
+
+  react@18.3.1: {}
+
+  react@19.0.0: {}
