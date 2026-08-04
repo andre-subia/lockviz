@@ -2,7 +2,14 @@ import type { PackageInstance } from "@lockviz/core";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Selection } from "../state/selection.js";
 
-/** How many packages a column shows before folding the rest into a summary. */
+/**
+ * How many packages a column shows before offering to reveal the rest.
+ *
+ * Not a hard limit — the "+N more" control expands the column in place and the
+ * column scrolls. The cap exists so a project with four hundred packages at one
+ * depth opens as something readable rather than as one endless strip, not to
+ * withhold anything.
+ */
 const COLUMN_CAP = 14;
 
 interface Column {
@@ -10,6 +17,7 @@ interface Column {
   label: string;
   nodes: PackageInstance[];
   hidden: number;
+  total: number;
 }
 
 interface Segment {
@@ -44,6 +52,10 @@ export function LayeredGraph({ selection }: { selection: Selection }) {
    * into the animation delta. */
   const previousBoxes = useRef(new Map<string, { x: number; y: number }>());
   const [segments, setSegments] = useState<Segment[]>([]);
+  /** Depths the reader has asked to see in full. */
+  const [expandedColumns, setExpandedColumns] = useState<ReadonlySet<number>>(
+    () => new Set(),
+  );
   const [canvasSize, setCanvasSize] = useState({ width: 0, height: 0 });
 
   const columns = useMemo<Column[]>(() => {
@@ -73,6 +85,8 @@ export function LayeredGraph({ selection }: { selection: Selection }) {
         return routeDiff || a.name.localeCompare(b.name);
       });
 
+      const showAll = expandedColumns.has(depth);
+
       return {
         depth,
         label:
@@ -81,8 +95,9 @@ export function LayeredGraph({ selection }: { selection: Selection }) {
             : depth === 0
               ? "Project root"
               : `Depth ${depth}`,
-        nodes: sorted.slice(0, COLUMN_CAP),
-        hidden: Math.max(0, sorted.length - COLUMN_CAP),
+        nodes: showAll ? sorted : sorted.slice(0, COLUMN_CAP),
+        hidden: showAll ? 0 : Math.max(0, sorted.length - COLUMN_CAP),
+        total: sorted.length,
       };
     };
 
@@ -95,7 +110,7 @@ export function LayeredGraph({ selection }: { selection: Selection }) {
     if (unreachable) ordered.push(unreachable);
 
     return ordered;
-  }, [graph, why]);
+  }, [graph, why, expandedColumns]);
 
   const visibleIds = useMemo(
     () => new Set(columns.flatMap((column) => column.nodes.map((n) => n.id))),
@@ -220,8 +235,15 @@ export function LayeredGraph({ selection }: { selection: Selection }) {
 
       <div className="layered__columns">
         {columns.map((column) => (
-          <section className="layer" key={column.depth}>
-            <h3 className="layer__label">{column.label}</h3>
+          <section
+            className="layer"
+            data-expanded={expandedColumns.has(column.depth)}
+            key={column.depth}
+          >
+            <h3 className="layer__label">
+              {column.label}
+              <span className="layer__count">{column.total}</span>
+            </h3>
             <ul className="layer__nodes">
               {column.nodes.map((node) => {
                 const step = why?.paths[0]?.nodes.indexOf(node.id);
@@ -259,10 +281,38 @@ export function LayeredGraph({ selection }: { selection: Selection }) {
                 );
               })}
               {column.hidden > 0 && (
-                <li className="layer__more">
-                  +{column.hidden} more — narrow with search
+                <li>
+                  <button
+                    className="layer__more"
+                    onClick={() =>
+                      setExpandedColumns((current) =>
+                        new Set(current).add(column.depth),
+                      )
+                    }
+                    type="button"
+                  >
+                    Show {column.hidden} more
+                  </button>
                 </li>
               )}
+              {expandedColumns.has(column.depth) &&
+                column.total > COLUMN_CAP && (
+                  <li>
+                    <button
+                      className="layer__more"
+                      onClick={() =>
+                        setExpandedColumns((current) => {
+                          const next = new Set(current);
+                          next.delete(column.depth);
+                          return next;
+                        })
+                      }
+                      type="button"
+                    >
+                      Show fewer
+                    </button>
+                  </li>
+                )}
             </ul>
           </section>
         ))}

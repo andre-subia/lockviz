@@ -1,8 +1,8 @@
-# lockviz
+# Lockviz
 
 **Understand, compare and explain any JavaScript dependency graph before you upgrade, migrate or deploy.**
 
-A manager-agnostic dependency graph debugger for `npm`, `pnpm`, Yarn and Bun lockfiles, with semantic diff, provenance-aware analysis, task-oriented visualization and explicit evidence levels.
+A manager-agnostic dependency graph explorer for `npm`, `pnpm`, Yarn and Bun lockfiles, with semantic diff, provenance-aware analysis, task-oriented visualization and explicit evidence levels.
 
 Drag a lockfile in. Everything runs in your browser — no upload, no account, no package installs, no code execution.
 
@@ -23,7 +23,7 @@ A lockfile changes in a pull request and `git diff` shows four thousand lines. N
 
 Existing tools answer *different* questions. Trivy and Snyk find vulnerabilities. Renovate and Dependabot propose upgrades. Dependency-Track manages SBOMs. GUAC builds supply chain knowledge graphs. GitHub's dependency graph builds an inventory.
 
-lockviz is a **debugger**. It explains the exact structure you already have.
+Lockviz is an **explorer**. It explains the exact structure you already have, and shows its working.
 
 ## What makes it different
 

@@ -66,7 +66,7 @@ export function App() {
     <div className="app">
       <header className="app__header">
         <h1 className="app__wordmark">Lockviz</h1>
-        <p className="app__tagline">dependency graph debugger</p>
+        <p className="app__tagline">dependency graph explorer</p>
         <div className="app__header-spacer" />
         {status.phase === "ready" && (
           <button

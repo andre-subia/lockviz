@@ -2688,3 +2688,52 @@
   color: var(--text-muted);
   font-size: var(--text-xs);
 }
+
+/* ---------- expandable columns ---------- */
+
+.layer__label {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+/* The full count is always visible, even while the column is trimmed, so the
+   reader knows the size of what they are looking at rather than only the size
+   of what fits. */
+.layer__count {
+  padding: 0 var(--space-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0;
+}
+
+/* An expanded column scrolls on its own so one deep level cannot stretch the
+   whole stage past every other column. */
+.layer[data-expanded="true"] .layer__nodes {
+  max-height: 60vh;
+  overflow-y: auto;
+  padding-right: var(--space-1);
+}
+
+.layer__more {
+  width: 100%;
+  padding: var(--space-2);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: var(--text-xs);
+  cursor: pointer;
+  transition:
+    border-color 160ms ease,
+    color 160ms ease;
+}
+
+.layer__more:hover {
+  border-color: var(--selected);
+  color: var(--text-primary);
+}
