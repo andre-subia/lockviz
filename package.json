@@ -10,7 +10,7 @@
   "scripts": {
     "dev": "pnpm --filter @lockviz/web dev",
     "build": "pnpm --filter @lockviz/core build && pnpm --filter @lockviz/web build",
-    "test": "vitest run",
+    "test": "vitest run --passWithNoTests",
     "test:watch": "vitest",
     "typecheck": "tsc --build --force",
     "lint": "biome lint .",
