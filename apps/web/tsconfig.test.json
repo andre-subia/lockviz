@@ -1,0 +1,14 @@
+{
+  "//": "Tests read files from disk to check the palette, so they need Node's APIs. The shipped app (tsconfig.json) deliberately does not.",
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2022", "DOM", "DOM.Iterable", "WebWorker"],
+    "jsx": "react-jsx",
+    "types": ["node", "vite/client"],
+    "rootDir": "./src",
+    "outDir": "./dist-test",
+    "noEmit": false
+  },
+  "include": ["src/**/*.test.ts", "src/**/*.test.tsx"],
+  "references": [{ "path": "./tsconfig.json" }]
+}

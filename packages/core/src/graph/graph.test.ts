@@ -1,9 +1,20 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { parseLockfile } from "../adapters/index.js";
 import type { NormalizedDependencyGraph } from "../model/graph.js";
+import type { PackageInstance } from "../model/package-instance.js";
 import { fixtureBytes, fixtureFilename } from "../testing/fixtures.js";
 import { DependencyGraph } from "./dependency-graph.js";
 import { validateGraph } from "./validate.js";
+
+/** Fails loudly with the fixture name when a lookup misses, instead of
+ * surfacing later as a cryptic `undefined`. */
+function mustExist<T>(value: T | undefined, what: string): T {
+  if (value === undefined) throw new Error(`The fixture has no ${what}`);
+  return value;
+}
+
+const mustFind = (node: PackageInstance | undefined, what: string) =>
+  mustExist(node, what);
 
 const load = async (fixture: Parameters<typeof fixtureBytes>[0]) =>
   (
@@ -35,9 +46,8 @@ describe("DependencyGraph", () => {
 
   it("answers what a package depends on", () => {
     const vite = graph.instancesOf("vite")[0];
-    // biome-ignore lint/style/noNonNullAssertion: fixture always has vite
     const names = graph
-      .dependencies(vite!.id)
+      .dependencies(mustFind(vite, "vite").id)
       .map((edge) => graph.node(edge.to)?.name)
       .sort();
     expect(names).toEqual(["esbuild", "rollup", "typescript"]);
@@ -47,9 +57,8 @@ describe("DependencyGraph", () => {
     const nested = graph
       .instancesOf("lodash")
       .find((node) => node.version === "3.10.1");
-    // biome-ignore lint/style/noNonNullAssertion: fixture always has lodash 3
     const names = graph
-      .dependents(nested!.id)
+      .dependents(mustFind(nested, "lodash 3.10.1").id)
       .map((edge) => graph.node(edge.from)?.name);
     expect(names).toEqual(["old-utils"]);
   });
@@ -58,28 +67,23 @@ describe("DependencyGraph", () => {
     const nested = graph
       .instancesOf("lodash")
       .find((node) => node.version === "3.10.1");
-    // biome-ignore lint/style/noNonNullAssertion: fixture always has lodash 3
-    expect(graph.fanIn(nested!.id)).toBe(1);
-    // biome-ignore lint/style/noNonNullAssertion: lodash has no dependencies
-    expect(graph.fanOut(nested!.id)).toBe(0);
+    expect(graph.fanIn(mustFind(nested, "lodash 3.10.1").id)).toBe(1);
+    expect(graph.fanOut(mustFind(nested, "lodash 3.10.1").id)).toBe(0);
   });
 
   it("measures depth from the declared roots", () => {
     const depths = graph.depthFromRoots();
     const root = graph.source.roots[0];
-    // biome-ignore lint/style/noNonNullAssertion: fixture always has a root
-    expect(depths.get(root!)).toBe(0);
+    expect(depths.get(mustExist(root, "the project root"))).toBe(0);
 
     const vite = graph.instancesOf("vite")[0];
-    // biome-ignore lint/style/noNonNullAssertion: fixture always has vite
-    expect(depths.get(vite!.id)).toBe(1);
+    expect(depths.get(mustFind(vite, "vite").id)).toBe(1);
 
     const nested = graph
       .instancesOf("lodash")
       .find((node) => node.version === "3.10.1");
     // legacy-dashboard → old-utils → lodash@3.10.1
-    // biome-ignore lint/style/noNonNullAssertion: fixture always has lodash 3
-    expect(depths.get(nested!.id)).toBe(3);
+    expect(depths.get(mustFind(nested, "lodash 3.10.1").id)).toBe(3);
   });
 
   it("visits each node once when walking", () => {
@@ -119,8 +123,9 @@ describe("DependencyGraph — cycles", () => {
   it("terminates when walking a cycle backwards", async () => {
     const graph = new DependencyGraph(await load("cycle"));
     const start = graph.instancesOf("ansi-a")[0];
-    // biome-ignore lint/style/noNonNullAssertion: fixture always has ansi-a
-    const visited = [...graph.walk([start!.id], "dependents")];
+    const visited = [
+      ...graph.walk([mustFind(start, "ansi-a").id], "dependents"),
+    ];
     expect(visited.length).toBeGreaterThan(0);
     expect(visited.length).toBeLessThanOrEqual(graph.nodeCount);
   });
