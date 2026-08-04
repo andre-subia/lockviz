@@ -31,3 +31,26 @@ if (!("ResizeObserver" in globalThis)) {
     writable: true,
   });
 }
+
+/**
+ * jsdom implements neither `matchMedia` nor the Web Animations API.
+ *
+ * Stubbed rather than mocked away: `matchMedia` answers "no motion preference",
+ * which is the common case, and `animate` returns a no-op handle. The component
+ * under test then takes exactly the path a browser would, minus the frames.
+ */
+if (!("matchMedia" in globalThis)) {
+  Object.defineProperty(globalThis, "matchMedia", {
+    value: (query: string) => ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      addListener: () => {},
+      removeListener: () => {},
+      dispatchEvent: () => false,
+    }),
+    writable: true,
+  });
+}

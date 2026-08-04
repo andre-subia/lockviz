@@ -39,6 +39,8 @@ export function LayeredGraph({ selection }: { selection: Selection }) {
 
   const stageRef = useRef<HTMLDivElement>(null);
   const nodeRefs = useRef(new Map<string, HTMLElement>());
+  /** Where each box sat on the previous render, for the FLIP animation. */
+  const previousBoxes = useRef(new Map<string, DOMRect>());
   const [segments, setSegments] = useState<Segment[]>([]);
   const [canvasSize, setCanvasSize] = useState({ width: 0, height: 0 });
 
@@ -111,6 +113,8 @@ export function LayeredGraph({ selection }: { selection: Selection }) {
 
     const bounds = stage.getBoundingClientRect();
     setCanvasSize({ width: stage.scrollWidth, height: stage.scrollHeight });
+
+    flipMovedNodes(nodeRefs.current, previousBoxes.current);
 
     const centreOf = (id: string) => {
       const element = nodeRefs.current.get(id);
@@ -227,4 +231,69 @@ export function LayeredGraph({ selection }: { selection: Selection }) {
       </div>
     </div>
   );
+}
+
+/**
+ * Animates boxes that changed position, using FLIP.
+ *
+ * Selecting a package re-sorts each column so the route floats to the top, and
+ * without this the boxes teleport — the reader loses track of which box is
+ * which and has to re-read the whole column. FLIP works by measuring where each
+ * box *was*, letting the browser lay out where it *is*, then transforming it
+ * back and releasing it: the layout is already correct at every frame, so
+ * nothing can drift out of sync.
+ *
+ * Honours `prefers-reduced-motion` by skipping the animation entirely rather
+ * than shortening it — a motion-sensitive reader wants no movement, not fast
+ * movement.
+ */
+function flipMovedNodes(
+  nodes: Map<string, HTMLElement>,
+  previous: Map<string, DOMRect>,
+): void {
+  // The Web Animations API is the capability that actually matters here; a
+  // browser without it simply gets the instant reflow it had before.
+  const canAnimate =
+    typeof Element !== "undefined" && "animate" in Element.prototype;
+  const wantsMotion =
+    canAnimate &&
+    !globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  const current = new Map<string, DOMRect>();
+
+  for (const [id, element] of nodes) {
+    // A rect measured mid-flight includes the animation's transform, not the
+    // real layout position. Selecting twice quickly would then compound the
+    // offset and boxes would drift further with every click.
+    if (canAnimate) {
+      for (const animation of element.getAnimations()) {
+        if (animation.constructor.name === "Animation") animation.cancel();
+      }
+    }
+
+    const box = element.getBoundingClientRect();
+    current.set(id, box);
+
+    const before = previous.get(id);
+    if (!before || !wantsMotion) continue;
+
+    const dx = before.left - box.left;
+    const dy = before.top - box.top;
+    // Sub-pixel shifts are not worth an animation frame.
+    if (Math.abs(dx) < 1 && Math.abs(dy) < 1) continue;
+
+    element.animate(
+      [
+        { transform: `translate(${dx}px, ${dy}px)` },
+        { transform: "translate(0, 0)" },
+      ],
+      {
+        duration: 320,
+        easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+        composite: "add",
+      },
+    );
+  }
+
+  previous.clear();
+  for (const [id, box] of current) previous.set(id, box);
 }
