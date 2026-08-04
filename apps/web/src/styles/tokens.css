@@ -1,73 +1,78 @@
 /*
  * lockviz design tokens.
  *
- * The governing rule: **colour encodes meaning, never identity.**
+ * Two rules govern everything below.
  *
- * A dependency graph has hundreds or thousands of packages. Giving each one its
- * own hue produces colours too similar to tell apart, forces the reader to
- * memorise a legend they cannot hold, and turns the view into noise. So colour
- * is spent on the handful of things that are genuinely categorical — selection,
- * relationship direction, dependency kind, change, risk, evidence — and a
- * package's identity is carried by its name, position, grouping and shape.
+ * 1. **Colour encodes meaning, never identity.** A dependency graph has
+ *    thousands of packages; a hue each produces colours nobody can tell apart
+ *    and a legend nobody can hold. Colour is spent on selection, relationship
+ *    direction, dependency kind, change, risk and evidence. A package's
+ *    identity is carried by its name, position, grouping and shape.
  *
- * Second rule: **colour is never the only channel.** Every state that uses a
- * colour also carries a shape, an icon, a line style or a label, so the view
- * survives colour blindness, greyscale printing and low-quality displays.
+ * 2. **Colour is never the only channel.** Every coloured state also carries a
+ *    shape, an icon, a line style or a word, so the view survives colour
+ *    blindness, greyscale and a bad projector.
+ *
+ * The chrome is neutral — true black in dark mode, so the saturated marks in
+ * the graph are the only saturated thing on screen and the eye goes straight
+ * to them.
  */
 
 :root {
   color-scheme: dark;
 
   /* ---------------------------------------------------------------
-   * Surfaces — a dark, neutral stage so saturated marks can be read
+   * Surfaces — true black, with translucent panels layered over it
    * --------------------------------------------------------------- */
 
-  --background: #0b1120;
-  --surface: #111827;
-  --surface-elevated: #1e293b;
-  --surface-hover: #243044;
+  --background: #000000;
+  --background-far: #050506;
 
-  --border: #334155;
-  --grid: #293548;
-  --divider: #263244;
+  /* Panels are translucent rather than opaque so the graph stays faintly
+     visible behind the chrome. `--glass-blur` is applied with backdrop-filter
+     wherever these are used. */
+  --surface: rgba(255, 255, 255, 0.045);
+  --surface-elevated: rgba(255, 255, 255, 0.075);
+  --surface-hover: rgba(255, 255, 255, 0.11);
+  --surface-solid: #0d0d0f;
 
-  --text-primary: #f8fafc;
-  --text-secondary: #cbd5e1;
-  --text-muted: #94a3b8;
-  --text-disabled: #64748b;
+  --glass-blur: 18px;
+  --glass-border: rgba(255, 255, 255, 0.1);
+  --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.6);
+
+  --border: rgba(255, 255, 255, 0.12);
+  --border-strong: rgba(255, 255, 255, 0.22);
+  --grid: rgba(255, 255, 255, 0.06);
+  --divider: rgba(255, 255, 255, 0.07);
+
+  --text-primary: #f5f5f7;
+  --text-secondary: #c8c8d0;
+  --text-muted: #8e8e99;
+  --text-disabled: #5c5c66;
 
   /* ---------------------------------------------------------------
    * Semantic colour — what a mark MEANS, not which package it is
    * --------------------------------------------------------------- */
 
-  /* Selection and relationship direction. The three colours a reader has to
-   * learn first, because they answer "what am I looking at, and which way does
-   * this relationship point?". */
   --selected: #2563eb;
   --selected-ring: #93c5fd;
-  --dependency: #0d9488; /* what the selection depends on */
-  --dependent: #7c3aed; /* what depends on the selection */
+  --dependency: #0d9488;
+  --dependent: #7c3aed;
 
-  /* Dependency kind. Always paired with a line style — see --edge-* below. */
   --peer-dependency: #d97706;
   --optional-dependency: #64748b;
   --workspace: #0891b2;
 
-  /* Change, for the semantic diff. Always paired with +, − or → . */
   --added: #16a34a;
   --removed: #dc2626;
   --changed: #ca8a04;
   --unchanged: #64748b;
 
-  /* Risk. Always paired with an icon and a border weight, never colour alone,
-   * because "red" alone cannot distinguish a CVE from a duplicate version. */
   --critical: #dc2626;
   --high-risk: #ea580c;
   --warning: #ca8a04;
   --safe: #16a34a;
 
-  /* Evidence. The tool's core promise made visible: inferred data never looks
-   * like confirmed data. */
   --unknown: #6b7280;
   --inferred: #8b5cf6;
   --unrelated: #475569;
@@ -75,10 +80,9 @@
   /* ---------------------------------------------------------------
    * Group palette — for CLUSTERS, never for individual packages
    *
-   * Okabe–Ito, chosen because it stays distinguishable under every common form
-   * of colour vision deficiency. Capped at eight: past that, groups are
-   * distinguished by colour AND shape together (blue circle vs blue square)
-   * rather than by inventing a ninth hue nobody can name.
+   * Okabe–Ito, distinguishable under every common colour vision deficiency.
+   * Capped at eight: past that, groups are told apart by colour AND shape
+   * together rather than by inventing a ninth hue.
    * --------------------------------------------------------------- */
 
   --group-blue: #0072b2;
@@ -93,9 +97,9 @@
   /* ---------------------------------------------------------------
    * Accent palette — timely-dependency-graph's chromatic energy
    *
-   * Kept for headline moments only: the report card, mode indicators, the diff
-   * summary, small legends of at most seven categories. Deliberately NOT
-   * available to per-package encoding, which is the trap this palette invites.
+   * Headline moments only: mode indicators, the diff summary, small legends of
+   * at most seven categories. Deliberately not available to per-package
+   * encoding, which is the trap this palette invites.
    * --------------------------------------------------------------- */
 
   --timely-red: #ec1313;
@@ -107,11 +111,11 @@
   --timely-magenta: #ec13ec;
 
   /* ---------------------------------------------------------------
-   * Opacity — the focus-and-context scale
+   * Focus and context
    *
-   * One scale, used everywhere, so "dimmed" always means the same thing. Text
-   * never drops below --opacity-secondary: unreadable labels defeat the point
-   * of dimming, which is to guide attention rather than to hide information.
+   * One scale everywhere, so "dimmed" always means the same thing. Text never
+   * drops below --opacity-secondary: dimming guides attention, it does not
+   * hide information.
    * --------------------------------------------------------------- */
 
   --opacity-selected: 1;
@@ -121,10 +125,7 @@
   --opacity-disabled: 0.12;
 
   /* ---------------------------------------------------------------
-   * Edge encoding — line style carries the dependency kind
-   *
-   * Style, not colour, is the primary channel here. A reader can tell dashed
-   * from dotted from doubled in greyscale, at low zoom, and on a projector.
+   * Edges — line style carries the dependency kind
    * --------------------------------------------------------------- */
 
   --edge-width: 1.5px;
@@ -157,21 +158,115 @@
   --space-6: 2rem;
   --space-8: 3rem;
 
-  --radius-sm: 4px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
 
   --focus-ring: 0 0 0 2px var(--background), 0 0 0 4px var(--selected-ring);
+}
+
+/*
+ * Light mode.
+ *
+ * Not an inversion: the semantic hues are darkened so they still clear 3:1
+ * against a white surface, and the translucency flips to a dark tint so panels
+ * still read as glass rather than as flat grey.
+ */
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    color-scheme: light;
+
+    --background: #fbfbfc;
+    --background-far: #f2f2f4;
+
+    --surface: rgba(0, 0, 0, 0.03);
+    --surface-elevated: rgba(255, 255, 255, 0.72);
+    --surface-hover: rgba(0, 0, 0, 0.06);
+    --surface-solid: #ffffff;
+
+    --glass-border: rgba(0, 0, 0, 0.09);
+    --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+
+    --border: rgba(0, 0, 0, 0.13);
+    --border-strong: rgba(0, 0, 0, 0.26);
+    --grid: rgba(0, 0, 0, 0.06);
+    --divider: rgba(0, 0, 0, 0.08);
+
+    --text-primary: #16161a;
+    --text-secondary: #3c3c46;
+    --text-muted: #63636e;
+    --text-disabled: #9a9aa4;
+
+    /* Darkened so each still clears 3:1 on a near-white background. */
+    --selected: #1d4ed8;
+    --selected-ring: #1e3a8a;
+    --dependency: #0f766e;
+    --dependent: #6d28d9;
+    --peer-dependency: #b45309;
+    --workspace: #0e7490;
+    --added: #15803d;
+    --removed: #b91c1c;
+    --changed: #a16207;
+    --critical: #b91c1c;
+    --high-risk: #c2410c;
+    --warning: #a16207;
+    --safe: #15803d;
+    --unknown: #52525b;
+    --inferred: #6d28d9;
+    --unrelated: #a1a1aa;
+  }
+}
+
+/* The explicit toggle wins over the system preference, in both directions. */
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  --background: #fbfbfc;
+  --background-far: #f2f2f4;
+
+  --surface: rgba(0, 0, 0, 0.03);
+  --surface-elevated: rgba(255, 255, 255, 0.72);
+  --surface-hover: rgba(0, 0, 0, 0.06);
+  --surface-solid: #ffffff;
+
+  --glass-border: rgba(0, 0, 0, 0.09);
+  --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+
+  --border: rgba(0, 0, 0, 0.13);
+  --border-strong: rgba(0, 0, 0, 0.26);
+  --grid: rgba(0, 0, 0, 0.06);
+  --divider: rgba(0, 0, 0, 0.08);
+
+  --text-primary: #16161a;
+  --text-secondary: #3c3c46;
+  --text-muted: #63636e;
+  --text-disabled: #9a9aa4;
+
+  --selected: #1d4ed8;
+  --selected-ring: #1e3a8a;
+  --dependency: #0f766e;
+  --dependent: #6d28d9;
+  --peer-dependency: #b45309;
+  --workspace: #0e7490;
+  --added: #15803d;
+  --removed: #b91c1c;
+  --changed: #a16207;
+  --critical: #b91c1c;
+  --high-risk: #c2410c;
+  --warning: #a16207;
+  --safe: #15803d;
+  --unknown: #52525b;
+  --inferred: #6d28d9;
+  --unrelated: #a1a1aa;
 }
 
 /*
  * Colour-blind-safe mode.
  *
  * The semantic palette already avoids a red/green-only distinction, but diff
- * views lean on red and green by convention. Toggling this swaps them for a
- * blue/orange pair that survives deuteranopia and protanopia. The +/−/→ symbols
- * are always present regardless, so this is a comfort setting rather than the
- * thing that makes the view legible.
+ * views lean on red and green by convention. This swaps them for blue/orange.
+ * The +/−/→ symbols are always present regardless, so this is a comfort
+ * setting rather than what makes the view legible.
  */
 :root[data-palette="colorblind-safe"] {
   --added: #0072b2;
@@ -184,10 +279,8 @@
   --dependent: #cc79a7;
 }
 
-/*
- * Larger text and marks, for readers who need it without zooming the whole
- * page — zooming a graph changes what it shows, which is a different thing.
- */
+/* Larger text and marks, without zooming the graph — zooming changes what is
+   shown, which is a different operation. */
 :root[data-scale="large"] {
   --text-xs: 0.875rem;
   --text-sm: 0.9375rem;
@@ -217,6 +310,23 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* A very faint radial wash, so true black does not read as a rendering fault
+   on a large display. Sits behind everything and is never interactive. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(
+      ellipse 70% 55% at 50% -10%,
+      color-mix(in srgb, var(--selected) 9%, transparent),
+      transparent
+    ),
+    var(--background);
+  pointer-events: none;
+}
+
 :focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);
@@ -235,6 +345,15 @@ body {
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   border: 0;
+}
+
+/* The glass treatment, applied by class so it stays consistent and can be
+   turned off in one place if backdrop-filter ever proves too costly. */
+.glass {
+  border: 1px solid var(--glass-border);
+  background: var(--surface);
+  backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%);
 }
 
 @media (prefers-reduced-motion: reduce) {
