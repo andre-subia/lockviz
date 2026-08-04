@@ -13,6 +13,29 @@ interface DetailTableProps {
 }
 
 const ROW_HEIGHT = 40;
+
+/**
+ * Column widths, in the order the header declares them.
+ *
+ * Fixed rather than content-sized because a virtualized row is absolutely
+ * positioned and cannot participate in the table's own column sizing — the
+ * header and the body would each pick their own widths and the columns would
+ * not line up. Declaring them once here keeps both honest.
+ *
+ * The name gets by far the most room: `@rolldown/pluginutils` is a normal npm
+ * package name, and truncating it to fit a tidy grid defeats the point of a
+ * table someone is scanning for a specific package.
+ */
+const COLUMNS = [
+  { key: "name", label: "Package", width: "24rem" },
+  { key: "version", label: "Version", width: "8rem" },
+  { key: "source", label: "Source", width: "7rem" },
+  { key: "peer", label: "Peer context", width: "16rem" },
+  { key: "dependents", label: "Depended on by", width: "9rem" },
+  { key: "dependencies", label: "Depends on", width: "8rem" },
+  { key: "evidence", label: "Evidence", width: "8rem" },
+  { key: "line", label: "Line", width: "5rem" },
+] as const;
 /** Below this, virtualization costs more than it saves and breaks find-in-page. */
 const VIRTUALIZE_ABOVE = 200;
 
@@ -98,6 +121,11 @@ export function DetailTable({
     <div className="table-wrap">
       <div className="table-scroll" ref={scrollRef}>
         <table className="detail-table">
+          <colgroup>
+            {COLUMNS.map((column) => (
+              <col key={column.key} style={{ width: column.width }} />
+            ))}
+          </colgroup>
           <caption>
             {caption} · {rows.length} instance{rows.length === 1 ? "" : "s"}
             {virtualize
@@ -179,7 +207,6 @@ export function DetailTable({
                         position: "absolute",
                         top: 0,
                         left: 0,
-                        width: "100%",
                         height: ROW_HEIGHT,
                         transform: `translateY(${start}px)`,
                       }
